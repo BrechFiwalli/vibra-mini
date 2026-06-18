@@ -1,0 +1,30 @@
+#ifndef DAEMON_RECOGNITION_H_
+#define DAEMON_RECOGNITION_H_
+
+#include <cstddef>
+#include <cstdint>
+#include <functional>
+#include <string>
+
+#include "daemon/shazam_client.h"
+
+namespace vibra {
+
+struct RecognitionResult {
+  bool ok = false;
+  bool matched = false;
+  std::string title;
+  std::string artist;
+  std::string artwork_url;
+  std::string error;
+};
+
+using ShazamLookup = std::function<std::string(const ShazamRequest&)>;
+
+RecognitionResult recognize_low_quality_pcm(const std::int16_t* samples,
+                                            std::size_t sample_count,
+                                            const ShazamLookup& lookup);
+
+}  // namespace vibra
+
+#endif  // DAEMON_RECOGNITION_H_

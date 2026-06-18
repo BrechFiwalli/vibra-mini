@@ -1,5 +1,6 @@
 set(VIBRA_CORE_SOURCES
     ${CMAKE_SOURCE_DIR}/daemon/json_helpers.cpp
+    ${CMAKE_SOURCE_DIR}/daemon/recognition.cpp
     ${CMAKE_SOURCE_DIR}/daemon/shazam_client.cpp
     fingerprint.cpp
     algorithm/signature.cpp
