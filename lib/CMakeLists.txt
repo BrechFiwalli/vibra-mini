@@ -1,4 +1,5 @@
 set(VIBRA_CORE_SOURCES
+    fingerprint.cpp
     algorithm/signature.cpp
     algorithm/frequency.cpp
     algorithm/signature_generator.cpp

@@ -1,5 +1,6 @@
 add_executable(vibra_unit_tests
     test_main.cpp
+    fingerprint_test.cpp
     algorithm/frequency_test.cpp
     algorithm/signature_generator_test.cpp
     algorithm/signature_test.cpp
