@@ -1,4 +1,5 @@
 set(VIBRA_CORE_SOURCES
+    ${CMAKE_SOURCE_DIR}/daemon/json_helpers.cpp
     ${CMAKE_SOURCE_DIR}/daemon/shazam_client.cpp
     fingerprint.cpp
     algorithm/signature.cpp
@@ -21,6 +22,11 @@ target_compile_definitions(vibra_core PUBLIC kiss_fft_scalar=double)
 
 if(NOT MSVC)
     target_link_libraries(vibra_core PRIVATE m)
+endif()
+
+if(VIBRA_HAVE_JSON_C_HEADER AND JSON_C_LIBRARY)
+    target_compile_definitions(vibra_core PUBLIC VIBRA_HAVE_JSON_C)
+    target_link_libraries(vibra_core PRIVATE ${JSON_C_LIBRARY})
 endif()
 
 set_target_properties(vibra_core PROPERTIES CXX_STANDARD 11)

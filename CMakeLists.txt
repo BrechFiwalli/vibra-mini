@@ -37,6 +37,12 @@ if(ENABLE_PROFILING)
 endif()
 
 include(CTest)
+include(CheckIncludeFileCXX)
+
+check_include_file_cxx("json-c/json.h" VIBRA_HAVE_JSON_C_HEADER)
+if(VIBRA_HAVE_JSON_C_HEADER)
+    find_library(JSON_C_LIBRARY NAMES json-c)
+endif()
 
 add_subdirectory(lib)
 

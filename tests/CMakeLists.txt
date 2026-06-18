@@ -1,6 +1,7 @@
 add_executable(vibra_unit_tests
     test_main.cpp
     fingerprint_test.cpp
+    json_helpers_test.cpp
     shazam_client_test.cpp
     algorithm/frequency_test.cpp
     algorithm/signature_generator_test.cpp

@@ -7,6 +7,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <type_traits>
 #include <vector>
 
 namespace testing {
@@ -30,9 +31,18 @@ int RunAllTests();
 void AddFailure(const char* file, int line, const std::string& message);
 
 template <typename T>
-std::string Describe(const T& value) {
+typename std::enable_if<!std::is_enum<T>::value, std::string>::type Describe(
+    const T& value) {
   std::ostringstream out;
   out << value;
+  return out.str();
+}
+
+template <typename T>
+typename std::enable_if<std::is_enum<T>::value, std::string>::type Describe(
+    const T& value) {
+  std::ostringstream out;
+  out << static_cast<typename std::underlying_type<T>::type>(value);
   return out.str();
 }
 
