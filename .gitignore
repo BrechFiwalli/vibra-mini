@@ -49,3 +49,10 @@ wheelhouse/
 .idea/
 cmake-build-debug/
 cmake-build-release/
+
+# AI agents
+.claude/
+.codex/
+
+# Working notes
+docs/working/
