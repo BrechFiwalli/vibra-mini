@@ -1,4 +1,5 @@
 set(VIBRA_CORE_SOURCES
+    ${CMAKE_SOURCE_DIR}/daemon/shazam_client.cpp
     fingerprint.cpp
     algorithm/signature.cpp
     algorithm/frequency.cpp
@@ -12,6 +13,7 @@ set(VIBRA_CORE_SOURCES
 add_library(vibra_core STATIC ${VIBRA_CORE_SOURCES})
 
 target_include_directories(vibra_core PUBLIC
+    ${CMAKE_SOURCE_DIR}
     ${CMAKE_SOURCE_DIR}/lib
     ${CMAKE_SOURCE_DIR}/third-party/kissfft
 )

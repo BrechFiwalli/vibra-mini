@@ -1,5 +1,5 @@
-#ifndef CLI_COMMUNICATION_TIMEZONES_H_
-#define CLI_COMMUNICATION_TIMEZONES_H_
+#ifndef DAEMON_TIMEZONES_H_
+#define DAEMON_TIMEZONES_H_
 
 #include <array>
 
@@ -31,4 +31,4 @@ constexpr unsigned int kEuropeTimezonesSize = kEuropeTimezones.size();
 
 }  // namespace vibra
 
-#endif  // CLI_COMMUNICATION_TIMEZONES_H_
+#endif  // DAEMON_TIMEZONES_H_

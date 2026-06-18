@@ -1,5 +1,5 @@
-#ifndef CLI_UTILS_UUID4_H_
-#define CLI_UTILS_UUID4_H_
+#ifndef DAEMON_UUID4_H_
+#define DAEMON_UUID4_H_
 
 #include <iostream>
 #include <random>
@@ -44,4 +44,4 @@ std::string Generate() {
 
 }  // namespace vibra
 
-#endif  // CLI_UTILS_UUID4_H_
+#endif  // DAEMON_UUID4_H_

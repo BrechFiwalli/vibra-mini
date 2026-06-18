@@ -1,5 +1,5 @@
-#ifndef CLI_COMMUNICATION_USER_AGENTS_H_
-#define CLI_COMMUNICATION_USER_AGENTS_H_
+#ifndef DAEMON_USER_AGENTS_H_
+#define DAEMON_USER_AGENTS_H_
 
 #include <array>
 
@@ -115,4 +115,4 @@ constexpr unsigned int kUserAgentsSize = kUserAgents.size();
 
 }  // namespace vibra
 
-#endif  // CLI_COMMUNICATION_USER_AGENTS_H_
+#endif  // DAEMON_USER_AGENTS_H_
