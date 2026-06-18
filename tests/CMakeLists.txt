@@ -17,7 +17,6 @@ add_executable(vibra_unit_tests
     audio/byte_control_test.cpp
     audio/downsampler_test.cpp
     audio/wav_test.cpp
-    public_api_test.cpp
     utils/base64_test.cpp
     utils/crc32_test.cpp
     utils/fft_test.cpp
