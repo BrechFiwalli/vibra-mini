@@ -21,7 +21,7 @@ target_include_directories(vibra_unit_tests PRIVATE
 )
 target_compile_definitions(vibra_unit_tests PRIVATE kiss_fft_scalar=double)
 target_link_libraries(vibra_unit_tests PRIVATE
-    vibra_static
+    vibra_core
 )
 
 add_test(NAME vibra_unit_tests COMMAND vibra_unit_tests)

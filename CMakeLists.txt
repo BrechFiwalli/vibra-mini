@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.14)
-project(vibra)
+project(vibra_mini VERSION 1.0.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 11)
 set(CMAKE_CXX_STANDARD_REQUIRED True)
@@ -36,20 +36,10 @@ if(ENABLE_PROFILING)
     set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -pg")
 endif()
 
-option(LIBRARY_ONLY "Build only the library" OFF)
-option(BUILD_JS "Build JavaScript/WebAssembly bindings" OFF)
 include(CTest)
 
 add_subdirectory(lib)
 
-if(BUILD_JS)
-    add_subdirectory(js)
-endif()
-
 if(BUILD_TESTING)
     add_subdirectory(tests)
-endif()
-
-if(NOT LIBRARY_ONLY)
-    add_subdirectory(cli)
 endif()
