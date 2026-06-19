@@ -55,3 +55,12 @@ add_subdirectory(lib)
 if(BUILD_TESTING)
     add_subdirectory(tests)
 endif()
+
+if(UNIX)
+    add_executable(autostream-vibra
+        daemon/main.cpp
+        daemon/socket_server.cpp
+    )
+    target_link_libraries(autostream-vibra PRIVATE vibra_core)
+    install(TARGETS autostream-vibra RUNTIME DESTINATION bin)
+endif()

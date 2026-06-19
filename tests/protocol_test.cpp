@@ -80,6 +80,24 @@ TEST(ProtocolTest, ClosesConnectionForPartialPayload) {
   EXPECT_TRUE(response.close_connection);
 }
 
+TEST(ProtocolTest, ReportsExpectedPayloadSizeForValidRecognize) {
+  const VibraProtocol protocol(MatchedLookup);
+  std::size_t payload_bytes = 0;
+
+  EXPECT_TRUE(protocol.ExpectedPayloadBytes(MakeRecognizeRequest(80000),
+                                            &payload_bytes));
+  EXPECT_EQ(payload_bytes, 160000u);
+}
+
+TEST(ProtocolTest, ReportsNoExpectedPayloadForInvalidRecognize) {
+  const VibraProtocol protocol(MatchedLookup);
+  std::size_t payload_bytes = 99;
+
+  EXPECT_TRUE(!protocol.ExpectedPayloadBytes(MakeRecognizeRequest(16000),
+                                             &payload_bytes));
+  EXPECT_EQ(payload_bytes, 0u);
+}
+
 TEST(ProtocolTest, HandlesMatchedRecognizeRequestWithFakeLookup) {
   const VibraProtocol protocol(MatchedLookup);
 

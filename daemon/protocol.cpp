@@ -141,6 +141,35 @@ ProtocolResponse VibraProtocol::HandleRequest(
   return BadRequest();
 }
 
+bool VibraProtocol::ExpectedPayloadBytes(const std::string& request_line,
+                                         std::size_t* payload_bytes) const {
+  if (payload_bytes == nullptr) {
+    return false;
+  }
+
+  if (ExtractStringField(request_line, "type") != "recognize") {
+    *payload_bytes = 0;
+    return false;
+  }
+
+  std::uint32_t frames = 0;
+  std::uint32_t rate = 0;
+  std::uint32_t channels = 0;
+  std::uint32_t bits = 0;
+  if (!ExtractUintField(request_line, "frames", &frames) ||
+      !ExtractUintField(request_line, "rate", &rate) ||
+      !ExtractUintField(request_line, "channels", &channels) ||
+      !ExtractUintField(request_line, "bits", &bits) ||
+      rate != kProtocolSampleRate || channels != 1 || bits != 16 ||
+      frames < kMinRecognizeFrames || frames > kMaxRecognizeFrames) {
+    *payload_bytes = 0;
+    return false;
+  }
+
+  *payload_bytes = static_cast<std::size_t>(frames) * sizeof(std::int16_t);
+  return true;
+}
+
 ProtocolResponse VibraProtocol::HandlePing() const {
   return JsonLine(std::string("{\"ok\":true,\"type\":\"pong\",\"version\":\"") +
                       JsonEscape(VIBRA_VERSION) + "\"}",

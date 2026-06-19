@@ -25,6 +25,8 @@ class VibraProtocol {
 
   ProtocolResponse HandleRequest(const std::string& request_line,
                                  const std::string& payload) const;
+  bool ExpectedPayloadBytes(const std::string& request_line,
+                            std::size_t* payload_bytes) const;
 
  private:
   ProtocolResponse HandlePing() const;
