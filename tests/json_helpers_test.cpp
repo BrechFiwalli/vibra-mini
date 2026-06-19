@@ -50,6 +50,16 @@ TEST(JsonHelpersTest, ParsesMatchedResponseWithoutArtwork) {
   EXPECT_EQ(result.track.artwork_url, "");
 }
 
+TEST(JsonHelpersTest, DecodesEscapedShazamMetadata) {
+  const auto result = ParseShazamResponse(
+      R"({"track":{"title":"AC\/DC\nLive","subtitle":"Caf\u00e9","images":{"coverart":"https:\/\/example\/cover.jpg"}}})");
+
+  EXPECT_EQ(result.status, ShazamParseStatus::kMatched);
+  EXPECT_EQ(result.track.title, "AC/DC\nLive");
+  EXPECT_EQ(result.track.artist, std::string("Caf") + "\xC3\xA9");
+  EXPECT_EQ(result.track.artwork_url, "https://example/cover.jpg");
+}
+
 TEST(JsonHelpersTest, DistinguishesNoMatchAndParseError) {
   EXPECT_EQ(ParseShazamResponse(R"({"matches":[]})").status,
             ShazamParseStatus::kNoMatch);

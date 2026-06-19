@@ -19,6 +19,56 @@ std::string BuildJsonStringField(const std::string& name,
 }
 
 #ifndef VIBRA_HAVE_JSON_C
+int HexValue(char ch) {
+  if (ch >= '0' && ch <= '9') {
+    return ch - '0';
+  }
+  if (ch >= 'a' && ch <= 'f') {
+    return ch - 'a' + 10;
+  }
+  if (ch >= 'A' && ch <= 'F') {
+    return ch - 'A' + 10;
+  }
+  return -1;
+}
+
+bool ParseHex4(const std::string& json, std::size_t pos,
+               std::uint32_t* codepoint) {
+  if (pos + 4 > json.size()) {
+    return false;
+  }
+
+  std::uint32_t value = 0;
+  for (std::size_t i = 0; i < 4; ++i) {
+    const int hex = HexValue(json[pos + i]);
+    if (hex < 0) {
+      return false;
+    }
+    value = (value << 4) | static_cast<std::uint32_t>(hex);
+  }
+
+  *codepoint = value;
+  return true;
+}
+
+void AppendUtf8(std::uint32_t codepoint, std::string* out) {
+  if (codepoint <= 0x7F) {
+    out->push_back(static_cast<char>(codepoint));
+  } else if (codepoint <= 0x7FF) {
+    out->push_back(static_cast<char>(0xC0 | (codepoint >> 6)));
+    out->push_back(static_cast<char>(0x80 | (codepoint & 0x3F)));
+  } else if (codepoint <= 0xFFFF) {
+    out->push_back(static_cast<char>(0xE0 | (codepoint >> 12)));
+    out->push_back(static_cast<char>(0x80 | ((codepoint >> 6) & 0x3F)));
+    out->push_back(static_cast<char>(0x80 | (codepoint & 0x3F)));
+  } else {
+    out->push_back(static_cast<char>(0xF0 | (codepoint >> 18)));
+    out->push_back(static_cast<char>(0x80 | ((codepoint >> 12) & 0x3F)));
+    out->push_back(static_cast<char>(0x80 | ((codepoint >> 6) & 0x3F)));
+    out->push_back(static_cast<char>(0x80 | (codepoint & 0x3F)));
+  }
+}
+
 bool ExtractUintField(const std::string& json, const std::string& field,
                       std::uint32_t* out) {
   const std::string quoted_field = "\"" + field + "\"";
@@ -80,18 +130,65 @@ std::string ExtractStringField(const std::string& json,
   ++value_pos;
 
   std::string value;
-  bool escaped = false;
   for (; value_pos < json.size(); ++value_pos) {
     const char ch = json[value_pos];
-    if (escaped) {
-      value.push_back(ch);
-      escaped = false;
-    } else if (ch == '\\') {
-      escaped = true;
-    } else if (ch == '"') {
+    if (ch == '"') {
       return value;
-    } else {
+    }
+    if (ch != '\\') {
       value.push_back(ch);
+      continue;
+    }
+
+    ++value_pos;
+    if (value_pos >= json.size()) {
+      return "";
+    }
+
+    const char escaped = json[value_pos];
+    switch (escaped) {
+      case '"':
+      case '\\':
+      case '/':
+        value.push_back(escaped);
+        break;
+      case 'b':
+        value.push_back('\b');
+        break;
+      case 'f':
+        value.push_back('\f');
+        break;
+      case 'n':
+        value.push_back('\n');
+        break;
+      case 'r':
+        value.push_back('\r');
+        break;
+      case 't':
+        value.push_back('\t');
+        break;
+      case 'u': {
+        std::uint32_t codepoint = 0;
+        if (!ParseHex4(json, value_pos + 1, &codepoint)) {
+          return "";
+        }
+        value_pos += 4;
+        if (codepoint >= 0xD800 && codepoint <= 0xDBFF &&
+            value_pos + 6 < json.size() && json[value_pos + 1] == '\\' &&
+            json[value_pos + 2] == 'u') {
+          std::uint32_t low = 0;
+          if (ParseHex4(json, value_pos + 3, &low) &&
+              low >= 0xDC00 && low <= 0xDFFF) {
+            codepoint = 0x10000 + ((codepoint - 0xD800) << 10) +
+                        (low - 0xDC00);
+            value_pos += 6;
+          }
+        }
+        AppendUtf8(codepoint, &value);
+        break;
+      }
+      default:
+        return "";
     }
   }
   return "";
@@ -272,10 +369,6 @@ bool ParseRecognizeRequestFields(const std::string& request,
   VIBRA_LOG(LogLevel::kSpam, "recognize fields parse ok=" << ok);
   return ok;
 #else
-  if (ParseProtocolRequestType(request) != ProtocolRequestType::kRecognize) {
-    VIBRA_LOG(LogLevel::kSpam, "recognize fallback parse saw non-recognize");
-    return false;
-  }
   const bool ok = ExtractUintField(request, "frames", &fields->frames) &&
                   ExtractUintField(request, "rate", &fields->rate) &&
                   ExtractUintField(request, "channels", &fields->channels) &&

@@ -1,8 +1,9 @@
 #ifndef DAEMON_SHAZAM_CLIENT_H_
 #define DAEMON_SHAZAM_CLIENT_H_
 
-#include <string>
+#include <random>
 #include <stdexcept>
+#include <string>
 
 #include "fingerprint.h"
 
@@ -27,14 +28,17 @@ class ShazamLookupError : public std::runtime_error {
 
 class ShazamClient {
  public:
+  ShazamClient();
   ShazamRequest BuildRequest(const Fingerprint& fingerprint) const;
   std::string PerformRequest(const ShazamRequest& request) const;
 
  private:
-  static std::string BuildShazamUrl();
-  static std::string BuildRequestBody(const Fingerprint& fingerprint);
-  static std::string PickUserAgent();
-  static std::string PickTimezone();
+  std::string BuildShazamUrl() const;
+  std::string BuildRequestBody(const Fingerprint& fingerprint) const;
+  std::string PickUserAgent() const;
+  std::string PickTimezone() const;
+
+  mutable std::mt19937 rng_;
 };
 
 }  // namespace vibra

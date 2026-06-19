@@ -5,6 +5,8 @@
 #endif
 
 #include <ctime>
+#include <chrono>
+#include <cstdint>
 #include <random>
 #include <sstream>
 
@@ -27,7 +29,19 @@ std::size_t WriteCallback(void* contents, size_t size, size_t nmemb,
   return real_size;
 }
 #endif
+
+std::mt19937 MakeRng() {
+  std::random_device random;
+  const auto now = static_cast<unsigned int>(
+      std::chrono::high_resolution_clock::now().time_since_epoch().count());
+  std::seed_seq seed{
+      random(), random(), random(), random(), now,
+      static_cast<unsigned int>(reinterpret_cast<std::uintptr_t>(&random))};
+  return std::mt19937(seed);
+}
 }  // namespace
+
+ShazamClient::ShazamClient() : rng_(MakeRng()) {}
 
 ShazamRequest ShazamClient::BuildRequest(const Fingerprint& fingerprint) const {
   VIBRA_LOG(LogLevel::kSpam,
@@ -68,6 +82,8 @@ std::string ShazamClient::PerformRequest(const ShazamRequest& request) const {
   curl_easy_setopt(curl, CURLOPT_POST, 1L);
   curl_easy_setopt(curl, CURLOPT_USERAGENT, request.user_agent.c_str());
   curl_easy_setopt(curl, CURLOPT_POSTFIELDS, request.body.c_str());
+  curl_easy_setopt(curl, CURLOPT_POSTFIELDSIZE,
+                   static_cast<long>(request.body.size()));
   curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
   curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, WriteCallback);
   curl_easy_setopt(curl, CURLOPT_WRITEDATA, &response);
@@ -112,9 +128,10 @@ std::string ShazamClient::PerformRequest(const ShazamRequest& request) const {
 #endif
 }
 
-std::string ShazamClient::BuildShazamUrl() {
+std::string ShazamClient::BuildShazamUrl() const {
   std::string host =
-      std::string(kShazamHost) + uuid4::Generate() + "/" + uuid4::Generate();
+      std::string(kShazamHost) + uuid4::Generate(&rng_) + "/" +
+      uuid4::Generate(&rng_);
   host +=
       "?sync=true&"
       "webv3=true&"
@@ -127,20 +144,19 @@ std::string ShazamClient::BuildShazamUrl() {
   return host;
 }
 
-std::string ShazamClient::BuildRequestBody(const Fingerprint& fingerprint) {
-  std::mt19937 gen(std::random_device{}());
+std::string ShazamClient::BuildRequestBody(const Fingerprint& fingerprint) const {
   std::uniform_real_distribution<double> dis_float(0.0, 1.0);
 
   const std::string timezone = PickTimezone();
-  const double fuzz = dis_float(gen) * 15.3 - 7.65;
+  const double fuzz = dis_float(rng_) * 15.3 - 7.65;
   const auto timestamp = static_cast<unsigned long long>(time(nullptr)) * 1000ULL;
 
   std::stringstream json_buf;
   json_buf << "{";
   json_buf << "\"geolocation\":{";
-  json_buf << "\"altitude\":" << dis_float(gen) * 400 + 100 + fuzz << ",";
-  json_buf << "\"latitude\":" << dis_float(gen) * 180 - 90 + fuzz << ",";
-  json_buf << "\"longitude\":" << dis_float(gen) * 360 - 180 + fuzz;
+  json_buf << "\"altitude\":" << dis_float(rng_) * 400 + 100 + fuzz << ",";
+  json_buf << "\"latitude\":" << dis_float(rng_) * 180 - 90 + fuzz << ",";
+  json_buf << "\"longitude\":" << dis_float(rng_) * 360 - 180 + fuzz;
   json_buf << "},";
   json_buf << "\"signature\":{";
   json_buf << "\"samplems\":" << fingerprint.sample_ms << ",";
@@ -155,18 +171,16 @@ std::string ShazamClient::BuildRequestBody(const Fingerprint& fingerprint) {
   return json_buf.str();
 }
 
-std::string ShazamClient::PickUserAgent() {
-  std::mt19937 gen(std::random_device{}());
+std::string ShazamClient::PickUserAgent() const {
   std::uniform_int_distribution<> dis_useragent(0, kUserAgentsSize - 1);
-  const int index = dis_useragent(gen);
+  const int index = dis_useragent(rng_);
   VIBRA_LOG(LogLevel::kSpam, "selected user agent index=" << index);
   return kUserAgents[index];
 }
 
-std::string ShazamClient::PickTimezone() {
-  std::mt19937 gen(std::random_device{}());
+std::string ShazamClient::PickTimezone() const {
   std::uniform_int_distribution<> dis_timezone(0, kEuropeTimezonesSize - 1);
-  const int index = dis_timezone(gen);
+  const int index = dis_timezone(rng_);
   VIBRA_LOG(LogLevel::kSpam, "selected timezone index=" << index);
   return kEuropeTimezones[index];
 }

@@ -1,5 +1,6 @@
 #include "daemon/logger.h"
 
+#include <cstdlib>
 #include <ctime>
 #include <iomanip>
 #include <iostream>
@@ -79,7 +80,7 @@ const char* LogLevelName(LogLevel level) {
     case LogLevel::kSpam:
       return "SPAM";
   }
-  return "INFO";
+  std::abort();
 }
 
 }  // namespace vibra

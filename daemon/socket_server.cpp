@@ -98,7 +98,13 @@ void SocketServer::ProcessClient(int client_fd) const {
   timeval timeout = {};
   timeout.tv_sec = kIdleClientTimeoutSeconds;
   timeout.tv_usec = 0;
-  setsockopt(client_fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout));
+  if (setsockopt(client_fd, SOL_SOCKET, SO_RCVTIMEO, &timeout,
+                 sizeof(timeout)) < 0) {
+    VIBRA_LOG(LogLevel::kWarn,
+              "failed to set client receive timeout: " << std::strerror(errno)
+                                                       << "; closing client");
+    return;
+  }
   VIBRA_LOG(LogLevel::kDebug,
             "client receive timeout seconds=" << kIdleClientTimeoutSeconds);
 

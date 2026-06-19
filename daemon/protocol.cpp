@@ -1,5 +1,7 @@
 #include "daemon/protocol.h"
 
+#include <cstdlib>
+
 #include "daemon/json_helpers.h"
 #include "daemon/logger.h"
 
@@ -54,7 +56,7 @@ ProtocolResponse VibraProtocol::HandleRequest(
       VIBRA_LOG(LogLevel::kDebug, "rejecting invalid request");
       return BadRequest();
   }
-  return BadRequest();
+  std::abort();
 }
 
 bool VibraProtocol::ExpectedPayloadBytes(const std::string& request_line,
