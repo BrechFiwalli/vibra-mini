@@ -1,0 +1,8 @@
+vibra-mini
+
+This project is a daemon-focused fork of vibra for Autostream integration work.
+The fork removes the upstream public library, CLI, Python, JavaScript, and
+WebAssembly surfaces and keeps the native fingerprint/recognition core needed by
+the Autostream local socket service.
+
+Original project: https://github.com/bayernmuller/vibra

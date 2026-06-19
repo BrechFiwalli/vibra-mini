@@ -1,240 +1,93 @@
-<p align="center">
-    <img src="docs/project_vibra.png" width="400"/>
-    <br>
-    <img src='docs/logo_license.svg'>
-</p>
+# vibra-mini
 
-<span align="center">
+vibra-mini is a clean, daemon-focused fork of `vibra` for Autostream.
 
-# vibra
+Its purpose is deliberately narrow: accept raw PCM audio over a local Unix
+socket, generate a Shazam-compatible fingerprint, submit it to Shazam, and
+return the resulting track JSON. Public C ABI, Python, JavaScript/WebAssembly,
+demo, and general-purpose CLI surfaces have been removed from this fork.
 
-</span>
+## Runtime Shape
 
-<p align="center">
-    <img src="https://img.shields.io/github/stars/bayernmuller/vibra?style=social" alt="GitHub stars"/>
-    <img src="https://img.shields.io/github/last-commit/bayernmuller/vibra"/>
-    <img src="https://img.shields.io/github/license/bayernmuller/vibra"/>
-</p>
+The production binary is `autostream-vibra`.
 
-### Overview
+It listens on a local Unix socket and accepts newline-delimited JSON requests.
+The main request is:
 
-* **vibra** is a library and CLI tool for music recognition using the **unofficial** Shazam API.
-* It analyzes audio files, generates fingerprints, and queries Shazam's database for song identification.
-* **Key features**:
-    * Fast and lightweight, optimized for various platforms, including embedded devices.
-    * Cross-platform support: Linux, Windows, macOS, **WebAssembly**, and **Python**.
-    * Flexible input processing: native support for WAV files, optional FFmpeg for other formats.
-* **Based on Shazam's algorithm**:
-    * [An Industrial-Strength Audio Search Algorithm](https://www.ee.columbia.edu/~dpwe/papers/Wang03-shazam.pdf)
-    * [How does Shazam work](https://www.cameronmacleod.com/blog/how-does-shazam-work)
-* **Inspired by** [SongRec](https://github.com/marin-m/SongRec/tree/master), adapted to C++ 11.
-* **Target platforms**:
-    * Embedded devices (e.g., Raspberry Pi, Jetson Nano)
-    * Desktop and server environments for high-performance recognition
-    * WebAssembly for web-based use
-    * Python applications through the ctypes-based Python package
-    * Additional support for iOS, Android, and other languages through the public C ABI
-
-### Live Demo
-* You can try the music recognition with the **[WebAssembly version of vibra here](https://bayernmuller.github.io/vibra-live-demo/)**
-* The source code for the demo is available at [vibra-live-demo](https://github.com/bayernmuller/vibra-live-demo)
-
-### Platform Compatibility and Build Status
-
-| Platform | Status | Workflows |
-|--------|--------|--------|
-| **Code Checks** | [![code-main]][code-main] | [ci-code] |
-| **Linux AMD64** | [![linux-amd64-main]][linux-amd64-main] | [ci-linux-amd64] |
-| **Linux ARM64** | [![linux-arm64-main]][linux-arm64-main] | [ci-linux-arm64] |
-| **MacOS ARM64** | [![macos-arm64-main]][macos-arm64-main] | [ci-macos-arm64] |
-| **Windows AMD64** | [![windows-amd64-main]][windows-amd64-main] | [ci-windows-amd64] |
-| **WebAssembly** | [![webassembly-main]][webassembly-main] | [ci-webassembly] |
-| **Python** | [![python-main]][python-main] | [ci-python] |
-
-### Building the WebAssembly Version
-* Please refer to **[js/README.md](js/README.md)** for instructions on building and running the JavaScript/WebAssembly version of vibra.
-
-### Building the Python Package
-* Please refer to **[python/README.md](python/README.md)** for instructions on building and using the Python package.
-
-### Building the Native Version
-
-#### Prerequisites
-* vibra requires CMake for its build process. Please install [CMake](https://cmake.org/) before proceeding.
-* The project is developed using the **C++11** standard.
-* vibra has the following dependencies:
-    * [CMake](https://cmake.org/): A cross-platform build system generator.
-    * [libcurl](https://curl.se/libcurl/) (CLI tool only): A library for transferring data with URLs.
-      * If you don't need CLI tool, libcurl is not required.
-      * You can disable it by setting the `-DLIBRARY_ONLY=ON` option in the CMake command.
-    * [FFmpeg](https://ffmpeg.org/) (Optional): Provides support for audio formats other than WAV (e.g., MP3, FLAC).
-        * Install FFmpeg if you need to process audio files in formats other than WAV.
-
-#### Install dependencies
-* **Ubuntu**
-    * `sudo apt-get update`
-    * `sudo apt-get install cmake libcurl4-openssl-dev`
-    * `sudo apt-get install ffmpeg` (Optional)
-* **Windows**
-    * Install [CMake](https://cmake.org/download/)
-    * Install [vcpkg](https://github.com/Microsoft/vcpkg)
-    * Install dependencies using vcpkg:
-        * `vcpkg install curl:x64-windows`
-    * Add the vcpkg toolchain file to your CMake command (see Build section)
-    * Install [FFmpeg](https://ffmpeg.org/download.html#build-windows) (Optional)
-* **macOS**
-    * Install [Homebrew](https://brew.sh/)
-    * `brew install cmake curl`
-    * `brew install ffmpeg` (Optional)
-
-
-#### Build
-* Clone vibra repository
-    * `git clone https://github.com/bayernmuller/vibra.git`
-
-* Run the following commands to build vibra:
-    * `cd vibra`
-    * `mkdir build && cd build`
-    * `cmake ..`
-    * `make`
-    * `sudo make install` (Optional)
-      * Installs the libvibra static, shared libraries and the vibra command-line tool.
-
-#### Usage
-<details>
-<summary>Use --help option to see the help message.</summary>
-
-```
-vibra {COMMAND} [OPTIONS]
-
-Options:
-
-  Commands:
-      -F, --fingerprint                     Generate a fingerprint
-      -R, --recognize                       Recognize a song
-      -h, --help                            Display this help menu
-  Sources:
-      File sources:
-          -f, --file                            File path
-      Raw PCM sources:
-          -s, --seconds                         Chunk seconds
-          -r, --rate                            Sample rate
-          -c, --channels                        Channels
-          -b, --bits                            Bits per sample
+```json
+{"type":"recognize","sample_rate":44100,"channels":1,"bits_per_sample":16,"payload_bytes":176400}
 ```
 
-</details>
+The JSON line is followed by exactly `payload_bytes` bytes of raw little-endian
+PCM audio. Responses are JSON objects terminated by a newline.
 
-##### Recognizing a song from a WAV file
+For testability, the protocol and recognition boundary can use a fake lookup
+that returns canned JSON without touching the network. The real production
+lookup uses libcurl where available.
+
+## Build
+
+### Linux/Pi Target
+
+Install dependencies:
+
 ```bash
-vibra --recognize --file sample.wav > result.json
-
-jq .track.title result.json
-"Stairway To Heaven"
-jq .track.subtitle result.json
-"Led Zeppelin"
-jq .track.share.href result.json
-"https://www.shazam.com/track/5933917/stairway-to-heaven"
+sudo apt-get update
+sudo apt-get install -y build-essential cmake libcurl4-openssl-dev libjson-c-dev
 ```
 
-##### Recognizing a song from a microphone
-* You can use [sox](http://sox.sourceforge.net/) or [FFmpeg](https://ffmpeg.org/) to capture raw PCM data from the **microphone**.
-* **sox**
+Build and install manually:
+
 ```bash
-sox -d -t raw -b 24 -e signed-integer -r 44100 -c 1 - 2>/dev/null
-| vibra --recognize --seconds 5 --rate 44100 --channels 1 --bits 24 > result.json
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+cmake --build build --parallel 2
+sudo cmake --install build --prefix /opt/autostream/vibra
 ```
 
-* **FFmpeg**
+Or use the repository installer:
+
 ```bash
-ffmpeg -f avfoundation -i ":2" -f s32le -ar 44100 -ac 1 - 2>/dev/null
-| vibra --recognize --seconds 5 --rate 44100 --channels 1 --bits 32 > result.json
-# - "avfoundation" can be replaced depending on your system.
-# - Make sure to use the correct device index for your system.
-```
-* **output**
-```bash
-jq .track.title result.json
-"Bound 2"
-jq .track.subtitle result.json
-"Kanye West"
-jq .track.sections[1].text result.json
-[
-  "B-B-B-Bound to fall in love",
-  "Bound to fall in love",
-  "(Uh-huh, honey)",
-  ...
-]
+sudo scripts/install-autostream-vibra.sh --enable --restart
 ```
 
-##### Recognizing non-WAV files
-* To decode non-WAV media files, FFmpeg must be installed on your system.
-* Vibra will attempt to locate FFmpeg in your system's PATH environment variable. If you prefer, you can explicitly specify the FFmpeg path by setting the `FFMPEG_PATH` environment variable.
-```bash
-# Automatically find FFmpeg in PATH
-vibra --recognize --file sample.mp3
+The installer builds the daemon, installs it under `/opt/autostream/vibra`, and
+installs `system/systemd/autostream_vibra.service`.
 
-# Specify the FFmpeg path
-export FFMPEG_PATH=/opt/homebrew/bin/ffmpeg
-vibra --recognize --file sample.mp3
-# You can use your own FFmpeg which is optimized for your system.
+Pi/Linux runtime verification is out of scope in the current Windows
+development environment and must be completed on target hardware or a Linux VM.
+
+### Windows Development Tests
+
+CMake is installed locally at:
+
+```powershell
+C:\Program Files\CMake\bin\cmake.exe
 ```
-* You can see the sample shazam result json file in [here](https://gist.github.com/BayernMuller/b92fd43eef4471b7016009196e62e4d2)
 
-### FFI Bindings
-* vibra provides FFI bindings, allowing other languages to leverage its music recognition functionality.
-* After building vibra, the shared library `libvibra.so` will be located in the `build` directory.
-* This shared library can be integrated into languages such as Python or Swift using FFI mechanisms.
-* For detailed function signatures, please refer to the vibra header file [vibra.h](include/vibra.h).
+Configure, build, and run the network-free unit tests:
 
+```powershell
+& 'C:\Program Files\CMake\bin\cmake.exe' -S . -B .tmp-build-test -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
+& 'C:\Program Files\CMake\bin\cmake.exe' --build .tmp-build-test --config Debug
+& 'C:\Program Files\CMake\bin\ctest.exe' --test-dir .tmp-build-test -C Debug --output-on-failure
+```
 
-### Performance comparison
-<p align="center">
-    <img src="docs/project_vibra_benchmark.png" width="700"/><br/>
-    lower is better
-</p>
+On Windows, the POSIX socket daemon executable is not built; the reusable core
+library and protocol tests are built and exercised.
 
-* I compared the performance of vibra with the [SongRec](https://github.com/marin-m/SongRec/tree/master) rust and python version on the Raspberry Pi 4.
-* vibra is about 2 times faster than the SongRec!
+## Development Rules
 
-### Contribution
+Work is organized into small packages that map cleanly to local git commits.
+Before each commit:
 
-#### Unit tests
-* Unit tests are built with [GoogleTest](https://github.com/google/googletest), fetched by CMake.
-* Native CI builds release artifacts with `-DBUILD_TESTING=OFF`, then configures a separate test build with `-DBUILD_TESTING=ON`.
-* Run the following commands to build and run unit tests:
-    * `cmake -B build-test -DCMAKE_BUILD_TYPE=Debug -DLIBRARY_ONLY=ON -DBUILD_TESTING=ON`
-    * `cmake --build build-test --target vibra_unit_tests`
-    * `ctest --test-dir build-test --output-on-failure`
+1. Run the relevant kept or newly added tests.
+2. Review the staged diff against the implementation plan.
+3. Commit only the files for that work package.
 
-#### Code checks
-* Code CI runs `cpplint` and `clang-format`.
-* Run the following commands locally:
-    * `cpplint --recursive lib include tests/algorithm tests/audio tests/utils tests/public_api_test.cpp`
-    * `find include lib tests -path tests/e2e -prune -o \( -name '*.h' -o -name '*.cpp' -o -name '*.cc' -o -name '*.c' \) -print0 | xargs -0 clang-format --dry-run --Werror`
+New behavior should include tests as it is introduced. Network-dependent
+behavior should be covered through fake lookups or request-building tests unless
+the work explicitly targets integration testing on Linux/Pi.
 
-### License
-* vibra is licensed under the GPLv3 license. See [LICENSE](LICENSE) for more details.
+## License
 
-
-
-[code-main]: https://github.com/bayernmuller/vibra/actions/workflows/ci-code.yaml/badge.svg
-[ci-code]: https://github.com/bayernmuller/vibra/tree/main/.github/workflows/ci-code.yaml
-
-[linux-amd64-main]: https://github.com/bayernmuller/vibra/actions/workflows/ci-linux-amd64.yaml/badge.svg
-[ci-linux-amd64]: https://github.com/bayernmuller/vibra/tree/main/.github/workflows/ci-linux-amd64.yaml
-
-[linux-arm64-main]: https://github.com/bayernmuller/vibra/actions/workflows/ci-linux-arm64.yaml/badge.svg
-[ci-linux-arm64]: https://github.com/bayernmuller/vibra/tree/main/.github/workflows/ci-linux-arm64.yaml
-
-[macos-arm64-main]: https://github.com/bayernmuller/vibra/actions/workflows/ci-macos-arm64.yaml/badge.svg
-[ci-macos-arm64]: https://github.com/bayernmuller/vibra/tree/main/.github/workflows/ci-macos-arm64.yaml
-
-[windows-amd64-main]: https://github.com/bayernmuller/vibra/actions/workflows/ci-windows-amd64.yaml/badge.svg
-[ci-windows-amd64]: https://github.com/bayernmuller/vibra/tree/main/.github/workflows/ci-windows-amd64.yaml
-
-[webassembly-main]: https://github.com/bayernmuller/vibra/actions/workflows/ci-webassembly.yaml/badge.svg
-[ci-webassembly]: https://github.com/bayernmuller/vibra/tree/main/.github/workflows/ci-webassembly.yaml
-
-[python-main]: https://github.com/bayernmuller/vibra/actions/workflows/ci-python.yaml/badge.svg
-[ci-python]: https://github.com/bayernmuller/vibra/tree/main/.github/workflows/ci-python.yaml
+This fork remains GPLv3-licensed. See [LICENSE](LICENSE).

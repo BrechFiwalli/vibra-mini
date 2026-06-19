@@ -20,6 +20,9 @@ build-*/
 # Unignore LICENSE
 !LICENSE
 
+# Unignore NOTICE
+!NOTICE
+
 # Ignore .DS_Store
 .DS_Store
 
