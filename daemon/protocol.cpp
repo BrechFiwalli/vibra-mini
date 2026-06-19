@@ -134,9 +134,15 @@ ProtocolResponse VibraProtocol::HandleRecognize(
       reinterpret_cast<const std::int16_t*>(payload.data());
   const RecognitionResult result =
       recognize_low_quality_pcm(samples, fields.frames, lookup_);
-  VIBRA_LOG(LogLevel::kDebug,
-            "recognize completed ok=" << result.ok
-                                      << " matched=" << result.matched);
+  if (result.ok && result.matched) {
+    VIBRA_LOG(LogLevel::kInfo,
+              "recognized: \"" << result.title << "\" by \""
+                               << result.artist << "\"");
+  } else if (result.ok) {
+    VIBRA_LOG(LogLevel::kDebug, "recognize: no match");
+  } else {
+    VIBRA_LOG(LogLevel::kWarn, "recognize failed: " << result.error);
+  }
   return JsonLine(RecognitionResponseJson(result), false);
 }
 

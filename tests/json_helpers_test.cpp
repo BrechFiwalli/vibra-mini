@@ -50,6 +50,15 @@ TEST(JsonHelpersTest, ParsesMatchedResponseWithoutArtwork) {
   EXPECT_EQ(result.track.artwork_url, "");
 }
 
+TEST(JsonHelpersTest, ParsesEmptyTrackAsMatch) {
+  const auto result = ParseShazamResponse(R"({"track":{}})");
+
+  EXPECT_EQ(result.status, ShazamParseStatus::kMatched);
+  EXPECT_EQ(result.track.title, "");
+  EXPECT_EQ(result.track.artist, "");
+  EXPECT_EQ(result.track.artwork_url, "");
+}
+
 TEST(JsonHelpersTest, DecodesEscapedShazamMetadata) {
   const auto result = ParseShazamResponse(
       R"({"track":{"title":"AC\/DC\nLive","subtitle":"Caf\u00e9","images":{"coverart":"https:\/\/example\/cover.jpg"}}})");
@@ -58,6 +67,22 @@ TEST(JsonHelpersTest, DecodesEscapedShazamMetadata) {
   EXPECT_EQ(result.track.title, "AC/DC\nLive");
   EXPECT_EQ(result.track.artist, std::string("Caf") + "\xC3\xA9");
   EXPECT_EQ(result.track.artwork_url, "https://example/cover.jpg");
+}
+
+TEST(JsonHelpersTest, DecodesControlEscapesInShazamMetadata) {
+  const auto result = ParseShazamResponse(
+      R"({"track":{"title":"tab\tcarriage\rback\bform\f","subtitle":"Artist"}})");
+
+  EXPECT_EQ(result.status, ShazamParseStatus::kMatched);
+  EXPECT_EQ(result.track.title, "tab\tcarriage\rback\bform\f");
+}
+
+TEST(JsonHelpersTest, DecodesSurrogatePairsInShazamMetadata) {
+  const auto result =
+      ParseShazamResponse(R"({"track":{"title":"Smile \uD83D\uDE00"}})");
+
+  EXPECT_EQ(result.status, ShazamParseStatus::kMatched);
+  EXPECT_EQ(result.track.title, std::string("Smile ") + "\xF0\x9F\x98\x80");
 }
 
 TEST(JsonHelpersTest, DistinguishesNoMatchAndParseError) {

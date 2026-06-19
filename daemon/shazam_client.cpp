@@ -109,11 +109,11 @@ std::string ShazamClient::PerformRequest(const ShazamRequest& request) const {
     throw ShazamLookupError("network_error");
   }
   if (http_code == 429) {
-    VIBRA_LOG(LogLevel::kDebug, "Shazam HTTP request rate_limited");
+    VIBRA_LOG(LogLevel::kWarn, "Shazam HTTP request rate_limited");
     throw ShazamLookupError("rate_limited");
   }
   if (http_code != 200) {
-    VIBRA_LOG(LogLevel::kDebug,
+    VIBRA_LOG(LogLevel::kWarn,
               "Shazam HTTP request returned http_status=" << http_code);
     throw ShazamLookupError("http_error");
   }

@@ -23,6 +23,16 @@ std::string MakeRecognizeRequest(std::uint32_t frames) {
          ",\"rate\":16000,\"channels\":1,\"bits\":16}";
 }
 
+std::string MakeRecognizeRequestWithFields(std::uint32_t frames,
+                                           std::uint32_t rate,
+                                           std::uint32_t channels,
+                                           std::uint32_t bits) {
+  return "{\"type\":\"recognize\",\"frames\":" + std::to_string(frames) +
+         ",\"rate\":" + std::to_string(rate) +
+         ",\"channels\":" + std::to_string(channels) +
+         ",\"bits\":" + std::to_string(bits) + "}";
+}
+
 std::string MakePcmPayload(std::uint32_t frames) {
   std::vector<std::int16_t> samples(frames, 0);
   return std::string(reinterpret_cast<const char*>(samples.data()),
@@ -71,6 +81,29 @@ TEST(ProtocolTest, RejectsNegativeRecognizeFields) {
   EXPECT_TRUE(response.close_connection);
 }
 
+TEST(ProtocolTest, RejectsWrongRecognizeAudioFields) {
+  const VibraProtocol protocol(MatchedLookup);
+  const struct {
+    std::uint32_t rate;
+    std::uint32_t channels;
+    std::uint32_t bits;
+  } cases[] = {
+      {44100, 1, 16},
+      {16000, 2, 16},
+      {16000, 1, 32},
+  };
+
+  for (const auto& test_case : cases) {
+    const ProtocolResponse response = protocol.HandleRequest(
+        MakeRecognizeRequestWithFields(80000, test_case.rate,
+                                       test_case.channels, test_case.bits),
+        MakePcmPayload(80000));
+
+    EXPECT_EQ(response.bytes, "{\"ok\":false,\"error\":\"bad_request\"}\n");
+    EXPECT_TRUE(response.close_connection);
+  }
+}
+
 TEST(ProtocolTest, RejectsTooShortRecognizeRequest) {
   const VibraProtocol protocol(MatchedLookup);
 
@@ -79,6 +112,26 @@ TEST(ProtocolTest, RejectsTooShortRecognizeRequest) {
 
   EXPECT_EQ(response.bytes, "{\"ok\":false,\"error\":\"too_short\"}\n");
   EXPECT_TRUE(!response.close_connection);
+}
+
+TEST(ProtocolTest, AcceptsExactFrameBoundaries) {
+  const VibraProtocol protocol(MatchedLookup);
+
+  const ProtocolResponse min_response = protocol.HandleRequest(
+      MakeRecognizeRequest(80000), MakePcmPayload(80000));
+  const ProtocolResponse max_response = protocol.HandleRequest(
+      MakeRecognizeRequest(320000), MakePcmPayload(320000));
+
+  EXPECT_EQ(min_response.bytes,
+            "{\"ok\":true,\"matched\":true,\"title\":\"Song\","
+            "\"artist\":\"Artist\","
+            "\"artwork_url\":\"https://example/cover.jpg\"}\n");
+  EXPECT_TRUE(!min_response.close_connection);
+  EXPECT_EQ(max_response.bytes,
+            "{\"ok\":true,\"matched\":true,\"title\":\"Song\","
+            "\"artist\":\"Artist\","
+            "\"artwork_url\":\"https://example/cover.jpg\"}\n");
+  EXPECT_TRUE(!max_response.close_connection);
 }
 
 TEST(ProtocolTest, RejectsPayloadTooLargeRecognizeRequest) {
