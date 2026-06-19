@@ -86,12 +86,26 @@ cmake -S "$REPO_ROOT" -B "$BUILD_DIR" \
 cmake --build "$BUILD_DIR" --parallel 2
 ctest --test-dir "$BUILD_DIR" --output-on-failure
 
-bash -n "$REPO_ROOT/scripts/install-autostream-vibra.sh"
+bash -n "$REPO_ROOT/scripts/install-vibra-mini.sh"
 bash -n "$REPO_ROOT/scripts/test-linux.sh"
+
+if grep -R -E \
+  'autostream[_-]vibra' \
+  "$REPO_ROOT/README.md" \
+  "$REPO_ROOT/CMakeLists.txt" \
+  "$REPO_ROOT/daemon" \
+  "$REPO_ROOT/docs" \
+  "$REPO_ROOT/lib" \
+  "$REPO_ROOT/scripts" \
+  "$REPO_ROOT/system" \
+  "$REPO_ROOT/tests"; then
+  echo "Legacy daemon name found." >&2
+  exit 1
+fi
 
 if [ "$RUN_SERVICE_VERIFY" -eq 1 ]; then
   if command -v systemd-analyze >/dev/null 2>&1; then
-    systemd-analyze verify "$REPO_ROOT/system/systemd/autostream_vibra.service"
+    systemd-analyze verify "$REPO_ROOT/system/systemd/vibra-mini.service"
   else
     echo "Skipping systemd unit verification: systemd-analyze not found."
   fi

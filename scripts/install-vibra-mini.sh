@@ -4,8 +4,8 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BUILD_DIR="${BUILD_DIR:-$REPO_ROOT/build}"
 INSTALL_PREFIX="${INSTALL_PREFIX:-/opt/autostream/vibra}"
-UNIT_SOURCE="$REPO_ROOT/system/systemd/autostream_vibra.service"
-UNIT_DEST="${UNIT_DEST:-/etc/systemd/system/autostream_vibra.service}"
+UNIT_SOURCE="$REPO_ROOT/system/systemd/vibra-mini.service"
+UNIT_DEST="${UNIT_DEST:-/etc/systemd/system/vibra-mini.service}"
 ENABLE_SERVICE=0
 RESTART_SERVICE=0
 
@@ -13,11 +13,11 @@ usage() {
   cat <<USAGE
 Usage: $0 [--enable] [--restart]
 
-Build and install autostream-vibra from this repository.
+Build and install vibra-mini from this repository.
 
 Options:
-  --enable    Enable autostream_vibra.service after installing it.
-  --restart   Restart autostream_vibra.service after installing it.
+  --enable    Enable vibra-mini.service after installing it.
+  --restart   Restart vibra-mini.service after installing it.
 USAGE
 }
 
@@ -84,11 +84,11 @@ chown autostream:autostream /var/log/autostream
 systemctl daemon-reload
 
 if [ "$ENABLE_SERVICE" -eq 1 ]; then
-  systemctl enable autostream_vibra.service
+  systemctl enable vibra-mini.service
 fi
 
 if [ "$RESTART_SERVICE" -eq 1 ]; then
-  systemctl restart autostream_vibra.service
+  systemctl restart vibra-mini.service
 fi
 
 echo "Installed vibra-mini to $INSTALL_PREFIX"

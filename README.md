@@ -9,7 +9,7 @@ demo, and general-purpose CLI surfaces have been removed from this fork.
 
 ## Runtime Shape
 
-The production binary is `autostream-vibra`.
+The production binary is `vibra-mini`.
 
 It listens on a local Unix socket and accepts newline-delimited JSON requests.
 The main request is:
@@ -25,7 +25,7 @@ a newline.
 Logs are written to stderr as:
 
 ```text
-19-Jun-26 14:03:05: [INFO] autostream-vibra 1.0.0 starting
+19-Jun-26 14:03:05: [INFO] vibra-mini 1.0.0 starting
 ```
 
 Supported log levels are `error`, `warn`, `info`, `debug`, and `spam`. Keep
@@ -57,11 +57,11 @@ sudo cmake --install build --prefix /opt/autostream/vibra
 Or use the repository installer:
 
 ```bash
-sudo scripts/install-autostream-vibra.sh --enable --restart
+sudo bash scripts/install-vibra-mini.sh --enable --restart
 ```
 
 The installer builds the daemon, installs it under `/opt/autostream/vibra`, and
-installs `system/systemd/autostream_vibra.service`.
+installs `system/systemd/vibra-mini.service`.
 
 Pi/Linux runtime verification is out of scope in the current Windows
 development environment and must be completed on target hardware or a Linux VM.
@@ -102,7 +102,7 @@ scripts/test-linux.sh
 
 The script configures and builds the project, runs CTest, syntax-checks the shell
 scripts, verifies the systemd unit when `systemd-analyze` is available, and starts
-`autostream-vibra` for a no-network Unix socket `ping` smoke test.
+`vibra-mini` for a no-network Unix socket `ping` smoke test.
 
 ## Development Rules
 
