@@ -22,6 +22,15 @@ The JSON line is followed by exactly `frames x 2` bytes of raw 16-bit
 little-endian mono PCM audio at 16 kHz. Responses are JSON objects terminated by
 a newline.
 
+Logs are written to stderr as:
+
+```text
+19-Jun-26 14:03:05: [INFO] autostream-vibra 1.0.0 starting
+```
+
+Supported log levels are `error`, `warn`, `info`, `debug`, and `spam`. Keep
+normal service operation at `info`; `debug` and `spam` are intended for diagnosis.
+
 For testability, the protocol and recognition boundary can use a fake lookup
 that returns canned JSON without touching the network. The real production
 lookup uses libcurl where available.

@@ -4,6 +4,8 @@
 #include <limits>
 #include <sstream>
 
+#include "daemon/logger.h"
+
 #ifdef VIBRA_HAVE_JSON_C
 #include <json-c/json.h>
 #endif
@@ -167,6 +169,7 @@ ProtocolRequestType ParseProtocolRequestType(const std::string& request) {
     if (root != nullptr) {
       json_object_put(root);
     }
+    VIBRA_LOG(LogLevel::kDebug, "protocol request JSON parse failed");
     return ProtocolRequestType::kInvalid;
   }
 
@@ -182,9 +185,12 @@ ProtocolRequestType ParseProtocolRequestType(const std::string& request) {
     }
   }
   json_object_put(root);
+  VIBRA_LOG(LogLevel::kSpam,
+            "protocol request parsed type=" << static_cast<int>(type));
   return type;
 #else
   if (!LooksLikeJsonObject(request)) {
+    VIBRA_LOG(LogLevel::kDebug, "protocol request fallback parse failed");
     return ProtocolRequestType::kInvalid;
   }
   const std::string type = ExtractStringField(request, "type");
@@ -194,6 +200,7 @@ ProtocolRequestType ParseProtocolRequestType(const std::string& request) {
   if (type == "recognize") {
     return ProtocolRequestType::kRecognize;
   }
+  VIBRA_LOG(LogLevel::kSpam, "protocol request type not recognized");
   return ProtocolRequestType::kInvalid;
 #endif
 }
@@ -201,6 +208,7 @@ ProtocolRequestType ParseProtocolRequestType(const std::string& request) {
 bool ParseRecognizeRequestFields(const std::string& request,
                                  RecognizeRequestFields* fields) {
   if (fields == nullptr) {
+    VIBRA_LOG(LogLevel::kDebug, "recognize field parse called with null output");
     return false;
   }
 
@@ -210,6 +218,7 @@ bool ParseRecognizeRequestFields(const std::string& request,
     if (root != nullptr) {
       json_object_put(root);
     }
+    VIBRA_LOG(LogLevel::kDebug, "recognize request JSON parse failed");
     return false;
   }
 
@@ -231,35 +240,48 @@ bool ParseRecognizeRequestFields(const std::string& request,
          json_object_get_type(value) == json_type_int;
     if (ok) {
       parsed_value = json_object_get_int(value);
-      ok = parsed_value >= 0;
+      if (parsed_value < 0) {
+        json_object_put(root);
+        return false;
+      }
       fields->rate = static_cast<std::uint32_t>(parsed_value);
     }
     ok = ok && json_object_object_get_ex(root, "channels", &value) &&
          json_object_get_type(value) == json_type_int;
     if (ok) {
       parsed_value = json_object_get_int(value);
-      ok = parsed_value >= 0;
+      if (parsed_value < 0) {
+        json_object_put(root);
+        return false;
+      }
       fields->channels = static_cast<std::uint32_t>(parsed_value);
     }
     ok = ok && json_object_object_get_ex(root, "bits", &value) &&
          json_object_get_type(value) == json_type_int;
     if (ok) {
       parsed_value = json_object_get_int(value);
-      ok = parsed_value >= 0;
+      if (parsed_value < 0) {
+        json_object_put(root);
+        return false;
+      }
       fields->bits = static_cast<std::uint32_t>(parsed_value);
     }
   }
 
   json_object_put(root);
+  VIBRA_LOG(LogLevel::kSpam, "recognize fields parse ok=" << ok);
   return ok;
 #else
   if (ParseProtocolRequestType(request) != ProtocolRequestType::kRecognize) {
+    VIBRA_LOG(LogLevel::kSpam, "recognize fallback parse saw non-recognize");
     return false;
   }
-  return ExtractUintField(request, "frames", &fields->frames) &&
-         ExtractUintField(request, "rate", &fields->rate) &&
-         ExtractUintField(request, "channels", &fields->channels) &&
-         ExtractUintField(request, "bits", &fields->bits);
+  const bool ok = ExtractUintField(request, "frames", &fields->frames) &&
+                  ExtractUintField(request, "rate", &fields->rate) &&
+                  ExtractUintField(request, "channels", &fields->channels) &&
+                  ExtractUintField(request, "bits", &fields->bits);
+  VIBRA_LOG(LogLevel::kSpam, "recognize fallback fields parse ok=" << ok);
+  return ok;
 #endif
 }
 
@@ -267,6 +289,7 @@ ShazamParseResult ParseShazamResponse(const std::string& response) {
 #ifdef VIBRA_HAVE_JSON_C
   json_object* root = json_tokener_parse(response.c_str());
   if (root == nullptr) {
+    VIBRA_LOG(LogLevel::kDebug, "Shazam response JSON parse failed");
     return {ShazamParseStatus::kParseError, {}};
   }
 
@@ -274,6 +297,7 @@ ShazamParseResult ParseShazamResponse(const std::string& response) {
   if (!json_object_object_get_ex(root, "track", &track) ||
       json_object_get_type(track) != json_type_object) {
     json_object_put(root);
+    VIBRA_LOG(LogLevel::kDebug, "Shazam response has no track");
     return {ShazamParseStatus::kNoMatch, {}};
   }
 
@@ -297,12 +321,15 @@ ShazamParseResult ParseShazamResponse(const std::string& response) {
   }
 
   json_object_put(root);
+  VIBRA_LOG(LogLevel::kDebug, "Shazam response normalized as match");
   return {ShazamParseStatus::kMatched, normalized};
 #else
   if (!LooksLikeJsonObject(response)) {
+    VIBRA_LOG(LogLevel::kDebug, "Shazam response fallback parse failed");
     return {ShazamParseStatus::kParseError, {}};
   }
   if (response.find("\"track\"") == std::string::npos) {
+    VIBRA_LOG(LogLevel::kDebug, "Shazam response fallback has no track");
     return {ShazamParseStatus::kNoMatch, {}};
   }
 
@@ -310,6 +337,7 @@ ShazamParseResult ParseShazamResponse(const std::string& response) {
   normalized.title = ExtractStringField(response, "title");
   normalized.artist = ExtractStringField(response, "subtitle");
   normalized.artwork_url = ExtractStringField(response, "coverart");
+  VIBRA_LOG(LogLevel::kDebug, "Shazam response fallback normalized as match");
   return {ShazamParseStatus::kMatched, normalized};
 #endif
 }

@@ -8,27 +8,26 @@
 #include "daemon/recognition.h"
 
 using vibra::RecognitionResult;
-using vibra::ShazamRequest;
+using vibra::Fingerprint;
 using vibra::recognize_low_quality_pcm;
 
 namespace {
-std::string MatchedLookup(const ShazamRequest& request) {
-  if (request.body.find("data:audio/vnd.shazam.sig;base64,") ==
-      std::string::npos) {
+std::string MatchedLookup(const Fingerprint& fingerprint) {
+  if (fingerprint.uri.find("data:audio/vnd.shazam.sig;base64,") != 0) {
     throw std::runtime_error("missing signature");
   }
   return R"({"track":{"title":"Song","subtitle":"Artist","images":{"coverart":"https://example/cover.jpg"}}})";
 }
 
-std::string NoMatchLookup(const ShazamRequest&) { return R"({"matches":[]})"; }
+std::string NoMatchLookup(const Fingerprint&) { return R"({"matches":[]})"; }
 
-std::string MalformedLookup(const ShazamRequest&) { return "not-json"; }
+std::string MalformedLookup(const Fingerprint&) { return "not-json"; }
 
-std::string ThrowingLookup(const ShazamRequest&) {
+std::string ThrowingLookup(const Fingerprint&) {
   throw std::runtime_error("network failed");
 }
 
-std::string TimeoutLookup(const ShazamRequest&) {
+std::string TimeoutLookup(const Fingerprint&) {
   throw vibra::ShazamLookupError("network_timeout");
 }
 }  // namespace

@@ -3,7 +3,7 @@
 #include <exception>
 
 #include "daemon/json_helpers.h"
-#include "fingerprint.h"
+#include "daemon/logger.h"
 
 namespace vibra {
 namespace {
@@ -37,32 +37,45 @@ RecognitionResult MatchedResult(const ShazamTrack& track) {
 RecognitionResult recognize_low_quality_pcm(const std::int16_t* samples,
                                             std::size_t sample_count,
                                             const ShazamLookup& lookup) {
+  VIBRA_LOG(LogLevel::kDebug,
+            "recognition started sample_count=" << sample_count);
   Fingerprint fingerprint;
   try {
     fingerprint = GenerateFingerprintFromLowQualityPcm(samples, sample_count);
   } catch (const std::exception&) {
+    VIBRA_LOG(LogLevel::kWarn, "fingerprint generation failed");
     return ErrorResult("fingerprint_failed");
   }
-
-  const ShazamClient client;
-  const ShazamRequest request = client.BuildRequest(fingerprint);
+  VIBRA_LOG(LogLevel::kSpam,
+            "fingerprint generated sample_ms=" << fingerprint.sample_ms
+                                               << " uri_bytes="
+                                               << fingerprint.uri.size());
 
   std::string response;
   try {
-    response = lookup(request);
+    VIBRA_LOG(LogLevel::kDebug, "submitting fingerprint lookup");
+    response = lookup(fingerprint);
   } catch (const ShazamLookupError& error) {
+    VIBRA_LOG(LogLevel::kDebug,
+              "lookup returned typed error=" << error.error());
     return ErrorResult(error.error());
   } catch (const std::exception&) {
+    VIBRA_LOG(LogLevel::kDebug, "lookup failed with network_error");
     return ErrorResult("network_error");
   }
+  VIBRA_LOG(LogLevel::kSpam,
+            "lookup response received bytes=" << response.size());
 
   const ShazamParseResult parsed = ParseShazamResponse(response);
   if (parsed.status == ShazamParseStatus::kMatched) {
+    VIBRA_LOG(LogLevel::kDebug, "recognition matched track");
     return MatchedResult(parsed.track);
   }
   if (parsed.status == ShazamParseStatus::kNoMatch) {
+    VIBRA_LOG(LogLevel::kDebug, "recognition completed with no match");
     return NoMatchResult();
   }
+  VIBRA_LOG(LogLevel::kDebug, "recognition response parse_error");
   return ErrorResult("parse_error");
 }
 

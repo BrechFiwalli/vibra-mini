@@ -8,6 +8,7 @@
 #include <random>
 #include <sstream>
 
+#include "daemon/logger.h"
 #include "daemon/timezones.h"
 #include "daemon/user_agents.h"
 #include "daemon/uuid4.h"
@@ -29,13 +30,29 @@ std::size_t WriteCallback(void* contents, size_t size, size_t nmemb,
 }  // namespace
 
 ShazamRequest ShazamClient::BuildRequest(const Fingerprint& fingerprint) const {
-  return {BuildShazamUrl(), BuildRequestBody(fingerprint), PickUserAgent()};
+  VIBRA_LOG(LogLevel::kSpam,
+            "building Shazam request sample_ms=" << fingerprint.sample_ms
+                                                 << " uri_bytes="
+                                                 << fingerprint.uri.size());
+  ShazamRequest request = {BuildShazamUrl(), BuildRequestBody(fingerprint),
+                           PickUserAgent()};
+  VIBRA_LOG(LogLevel::kSpam,
+            "Shazam request built body_bytes=" << request.body.size()
+                                               << " user_agent_bytes="
+                                               << request.user_agent.size());
+  return request;
 }
 
 std::string ShazamClient::PerformRequest(const ShazamRequest& request) const {
 #ifdef VIBRA_HAVE_CURL
+  VIBRA_LOG(LogLevel::kDebug, "starting Shazam HTTP request");
+  VIBRA_LOG(LogLevel::kSpam,
+            "Shazam HTTP request url_bytes=" << request.url.size()
+                                             << " body_bytes="
+                                             << request.body.size());
   CURL* curl = curl_easy_init();
   if (curl == nullptr) {
+    VIBRA_LOG(LogLevel::kDebug, "curl_easy_init failed");
     throw ShazamLookupError("network_error");
   }
 
@@ -67,20 +84,30 @@ std::string ShazamClient::PerformRequest(const ShazamRequest& request) const {
   curl_easy_cleanup(curl);
 
   if (result == CURLE_OPERATION_TIMEDOUT) {
+    VIBRA_LOG(LogLevel::kDebug, "Shazam HTTP request timed out");
     throw ShazamLookupError("network_timeout");
   }
   if (result != CURLE_OK) {
+    VIBRA_LOG(LogLevel::kDebug, "Shazam HTTP request failed curl_code="
+                                    << static_cast<int>(result));
     throw ShazamLookupError("network_error");
   }
   if (http_code == 429) {
+    VIBRA_LOG(LogLevel::kDebug, "Shazam HTTP request rate_limited");
     throw ShazamLookupError("rate_limited");
   }
   if (http_code != 200) {
+    VIBRA_LOG(LogLevel::kDebug,
+              "Shazam HTTP request returned http_status=" << http_code);
     throw ShazamLookupError("http_error");
   }
+  VIBRA_LOG(LogLevel::kDebug, "Shazam HTTP request succeeded");
+  VIBRA_LOG(LogLevel::kSpam,
+            "Shazam HTTP response bytes=" << response.size());
   return response;
 #else
   (void)request;
+  VIBRA_LOG(LogLevel::kDebug, "Shazam HTTP unavailable: libcurl not linked");
   throw ShazamLookupError("network_error");
 #endif
 }
@@ -96,6 +123,7 @@ std::string ShazamClient::BuildShazamUrl() {
       "shazamapiversion=v3&"
       "sharehub=true&"
       "video=v3";
+  VIBRA_LOG(LogLevel::kSpam, "Shazam URL built");
   return host;
 }
 
@@ -123,19 +151,24 @@ std::string ShazamClient::BuildRequestBody(const Fingerprint& fingerprint) {
   json_buf << "\"timezone\":"
            << "\"" << timezone << "\"";
   json_buf << "}";
+  VIBRA_LOG(LogLevel::kSpam, "Shazam request body built");
   return json_buf.str();
 }
 
 std::string ShazamClient::PickUserAgent() {
   std::mt19937 gen(std::random_device{}());
   std::uniform_int_distribution<> dis_useragent(0, kUserAgentsSize - 1);
-  return kUserAgents[dis_useragent(gen)];
+  const int index = dis_useragent(gen);
+  VIBRA_LOG(LogLevel::kSpam, "selected user agent index=" << index);
+  return kUserAgents[index];
 }
 
 std::string ShazamClient::PickTimezone() {
   std::mt19937 gen(std::random_device{}());
   std::uniform_int_distribution<> dis_timezone(0, kEuropeTimezonesSize - 1);
-  return kEuropeTimezones[dis_timezone(gen)];
+  const int index = dis_timezone(gen);
+  VIBRA_LOG(LogLevel::kSpam, "selected timezone index=" << index);
+  return kEuropeTimezones[index];
 }
 
 }  // namespace vibra

@@ -6,6 +6,7 @@
 #include <functional>
 #include <string>
 
+#include "fingerprint.h"
 #include "daemon/shazam_client.h"
 
 namespace vibra {
@@ -19,7 +20,7 @@ struct RecognitionResult {
   std::string error;
 };
 
-using ShazamLookup = std::function<std::string(const ShazamRequest&)>;
+using ShazamLookup = std::function<std::string(const Fingerprint&)>;
 
 RecognitionResult recognize_low_quality_pcm(const std::int16_t* samples,
                                             std::size_t sample_count,

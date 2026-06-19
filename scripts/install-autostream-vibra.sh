@@ -21,6 +21,23 @@ Options:
 USAGE
 }
 
+ensure_autostream_user() {
+  if ! getent group autostream >/dev/null; then
+    echo "Creating autostream system group"
+    groupadd --system autostream
+  fi
+
+  if ! getent passwd autostream >/dev/null; then
+    echo "Creating autostream system user"
+    useradd --system \
+      --gid autostream \
+      --home-dir /opt/autostream \
+      --no-create-home \
+      --shell /usr/sbin/nologin \
+      autostream
+  fi
+}
+
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --enable)
@@ -49,6 +66,7 @@ fi
 
 apt-get update
 apt-get install -y build-essential cmake libcurl4-openssl-dev libjson-c-dev
+ensure_autostream_user
 
 cmake -S "$REPO_ROOT" -B "$BUILD_DIR" \
   -DCMAKE_BUILD_TYPE=Release \
@@ -61,7 +79,7 @@ install -d -m 0755 "$(dirname "$UNIT_DEST")"
 install -m 0644 "$UNIT_SOURCE" "$UNIT_DEST"
 
 install -d -m 0755 /var/log/autostream
-chown autostream:autostream /var/log/autostream 2>/dev/null || true
+chown autostream:autostream /var/log/autostream
 
 systemctl daemon-reload
 

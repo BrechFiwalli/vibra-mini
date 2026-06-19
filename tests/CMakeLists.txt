@@ -2,6 +2,7 @@ add_executable(vibra_unit_tests
     test_main.cpp
     fingerprint_test.cpp
     json_helpers_test.cpp
+    logger_test.cpp
     protocol_test.cpp
     recognition_test.cpp
     shazam_client_test.cpp

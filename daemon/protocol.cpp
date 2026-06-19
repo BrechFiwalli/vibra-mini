@@ -1,6 +1,7 @@
 #include "daemon/protocol.h"
 
 #include "daemon/json_helpers.h"
+#include "daemon/logger.h"
 
 #ifndef VIBRA_VERSION
 #define VIBRA_VERSION "0.0.0"
@@ -33,16 +34,24 @@ VibraProtocol::VibraProtocol(ShazamLookup lookup) : lookup_(lookup) {}
 
 ProtocolResponse VibraProtocol::HandleRequest(
     const std::string& request_line, const std::string& payload) const {
+  VIBRA_LOG(LogLevel::kSpam,
+            "handling request line_bytes=" << request_line.size()
+                                           << " payload_bytes="
+                                           << payload.size());
   if (request_line.size() > kMaxRequestLineBytes) {
+    VIBRA_LOG(LogLevel::kDebug, "rejecting oversized request line");
     return BadRequest();
   }
 
   switch (ParseProtocolRequestType(request_line)) {
     case ProtocolRequestType::kPing:
+      VIBRA_LOG(LogLevel::kDebug, "handling ping request");
       return HandlePing();
     case ProtocolRequestType::kRecognize:
+      VIBRA_LOG(LogLevel::kDebug, "handling recognize request");
       return HandleRecognize(request_line, payload);
     case ProtocolRequestType::kInvalid:
+      VIBRA_LOG(LogLevel::kDebug, "rejecting invalid request");
       return BadRequest();
   }
   return BadRequest();
@@ -56,6 +65,7 @@ bool VibraProtocol::ExpectedPayloadBytes(const std::string& request_line,
 
   if (ParseProtocolRequestType(request_line) != ProtocolRequestType::kRecognize) {
     *payload_bytes = 0;
+    VIBRA_LOG(LogLevel::kSpam, "request has no binary payload");
     return false;
   }
 
@@ -65,11 +75,14 @@ bool VibraProtocol::ExpectedPayloadBytes(const std::string& request_line,
       fields.bits != 16 || fields.frames < kMinRecognizeFrames ||
       fields.frames > kMaxRecognizeFrames) {
     *payload_bytes = 0;
+    VIBRA_LOG(LogLevel::kSpam, "recognize request has no readable payload");
     return false;
   }
 
   *payload_bytes = static_cast<std::size_t>(fields.frames) *
                    sizeof(std::int16_t);
+  VIBRA_LOG(LogLevel::kSpam,
+            "expected recognize payload bytes=" << *payload_bytes);
   return true;
 }
 
@@ -85,22 +98,33 @@ ProtocolResponse VibraProtocol::HandleRecognize(
   if (!ParseRecognizeRequestFields(request_line, &fields) ||
       fields.rate != kProtocolSampleRate || fields.channels != 1 ||
       fields.bits != 16) {
+    VIBRA_LOG(LogLevel::kDebug, "recognize request failed field validation");
     return BadRequest();
   }
+  VIBRA_LOG(LogLevel::kDebug,
+            "recognize fields frames=" << fields.frames
+                                       << " rate=" << fields.rate
+                                       << " channels=" << fields.channels
+                                       << " bits=" << fields.bits);
 
   if (fields.frames < kMinRecognizeFrames) {
+    VIBRA_LOG(LogLevel::kDebug, "recognize request rejected as too_short");
     return JsonLine(BuildErrorResponse("too_short"), false);
   }
   if (fields.frames > kMaxRecognizeFrames) {
+    VIBRA_LOG(LogLevel::kDebug,
+              "recognize request rejected as payload_too_large");
     return JsonLine(BuildErrorResponse("payload_too_large"), false);
   }
 
   const std::size_t payload_bytes =
       static_cast<std::size_t>(fields.frames) * sizeof(std::int16_t);
   if (payload.size() < payload_bytes) {
+    VIBRA_LOG(LogLevel::kDebug, "recognize payload was partial");
     return {"", true};
   }
   if (payload.size() != payload_bytes) {
+    VIBRA_LOG(LogLevel::kDebug, "recognize payload had unexpected size");
     return BadRequest();
   }
 
@@ -108,6 +132,9 @@ ProtocolResponse VibraProtocol::HandleRecognize(
       reinterpret_cast<const std::int16_t*>(payload.data());
   const RecognitionResult result =
       recognize_low_quality_pcm(samples, fields.frames, lookup_);
+  VIBRA_LOG(LogLevel::kDebug,
+            "recognize completed ok=" << result.ok
+                                      << " matched=" << result.matched);
   return JsonLine(RecognitionResponseJson(result), false);
 }
 

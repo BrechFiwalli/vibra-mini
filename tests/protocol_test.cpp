@@ -6,17 +6,17 @@
 
 #include "daemon/protocol.h"
 
+using vibra::Fingerprint;
 using vibra::ProtocolResponse;
-using vibra::ShazamRequest;
 using vibra::VibraProtocol;
 
 namespace {
 
-std::string MatchedLookup(const ShazamRequest&) {
+std::string MatchedLookup(const Fingerprint&) {
   return R"({"track":{"title":"Song","subtitle":"Artist","images":{"coverart":"https://example/cover.jpg"}}})";
 }
 
-std::string NoMatchLookup(const ShazamRequest&) { return R"({"matches":[]})"; }
+std::string NoMatchLookup(const Fingerprint&) { return R"({"matches":[]})"; }
 
 std::string MakeRecognizeRequest(std::uint32_t frames) {
   return "{\"type\":\"recognize\",\"frames\":" + std::to_string(frames) +
