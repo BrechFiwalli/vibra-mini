@@ -1,5 +1,6 @@
 set(VIBRA_CORE_SOURCES
     ${CMAKE_SOURCE_DIR}/daemon/json_helpers.cpp
+    ${CMAKE_SOURCE_DIR}/daemon/protocol.cpp
     ${CMAKE_SOURCE_DIR}/daemon/recognition.cpp
     ${CMAKE_SOURCE_DIR}/daemon/shazam_client.cpp
     fingerprint.cpp
@@ -20,6 +21,7 @@ target_include_directories(vibra_core PUBLIC
     ${CMAKE_SOURCE_DIR}/third-party/kissfft
 )
 target_compile_definitions(vibra_core PUBLIC kiss_fft_scalar=double)
+target_compile_definitions(vibra_core PUBLIC VIBRA_VERSION="${PROJECT_VERSION}")
 
 if(NOT MSVC)
     target_link_libraries(vibra_core PRIVATE m)
