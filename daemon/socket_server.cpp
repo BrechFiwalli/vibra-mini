@@ -6,6 +6,7 @@
 #include <unistd.h>
 
 #include <cerrno>
+#include <csignal>
 #include <cstring>
 #include <iostream>
 #include <string>
@@ -13,6 +14,8 @@
 namespace vibra {
 namespace {
 constexpr int kListenBacklog = 1;
+constexpr int kIdleClientTimeoutSeconds = 30;
+volatile std::sig_atomic_t g_stop_requested = 0;
 }  // namespace
 
 SocketServer::SocketServer(const std::string& socket_path, ShazamLookup lookup)
@@ -26,6 +29,8 @@ int SocketServer::Run() {
   CloseServerSocket();
   return 0;
 }
+
+void SocketServer::RequestStop() { g_stop_requested = 1; }
 
 bool SocketServer::BindAndListen() {
   server_fd_ = socket(AF_UNIX, SOCK_STREAM, 0);
@@ -62,7 +67,7 @@ bool SocketServer::BindAndListen() {
 }
 
 void SocketServer::AcceptLoop() {
-  while (true) {
+  while (!ShouldStop()) {
     const int client_fd = accept(server_fd_, nullptr, nullptr);
     if (client_fd < 0) {
       if (errno == EINTR) {
@@ -77,7 +82,12 @@ void SocketServer::AcceptLoop() {
 }
 
 void SocketServer::ProcessClient(int client_fd) const {
-  while (true) {
+  timeval timeout = {};
+  timeout.tv_sec = kIdleClientTimeoutSeconds;
+  timeout.tv_usec = 0;
+  setsockopt(client_fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout));
+
+  while (!ShouldStop()) {
     std::string line;
     if (!ReadRequestLine(client_fd, &line)) {
       return;
@@ -153,5 +163,7 @@ void SocketServer::CloseServerSocket() {
   }
   unlink(socket_path_.c_str());
 }
+
+bool SocketServer::ShouldStop() { return g_stop_requested != 0; }
 
 }  // namespace vibra

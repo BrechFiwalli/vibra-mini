@@ -11,6 +11,7 @@ class SocketServer {
  public:
   SocketServer(const std::string& socket_path, ShazamLookup lookup);
   int Run();
+  static void RequestStop();
 
  private:
   bool BindAndListen();
@@ -20,6 +21,7 @@ class SocketServer {
   bool ReadPayload(int client_fd, std::size_t bytes, std::string* payload) const;
   void WriteResponse(int client_fd, const ProtocolResponse& response) const;
   void CloseServerSocket();
+  static bool ShouldStop();
 
   std::string socket_path_;
   VibraProtocol protocol_;
