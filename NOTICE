@@ -6,3 +6,6 @@ WebAssembly surfaces and keeps the native fingerprint/recognition core needed by
 the Autostream local socket service.
 
 Original project: https://github.com/bayernmuller/vibra
+
+Fork additions: Copyright (C) 2026 Lo-tech Systems Limited. Distributed under
+GPL-3.0 as part of this fork.

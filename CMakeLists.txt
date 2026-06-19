@@ -49,6 +49,9 @@ check_include_file_cxx("json-c/json.h" VIBRA_HAVE_JSON_C_HEADER)
 if(VIBRA_HAVE_JSON_C_HEADER)
     find_library(JSON_C_LIBRARY NAMES json-c)
 endif()
+if(UNIX AND (NOT VIBRA_HAVE_JSON_C_HEADER OR NOT JSON_C_LIBRARY))
+    message(FATAL_ERROR "json-c is required on Unix builds. Install libjson-c-dev.")
+endif()
 
 add_subdirectory(lib)
 

@@ -15,11 +15,12 @@ It listens on a local Unix socket and accepts newline-delimited JSON requests.
 The main request is:
 
 ```json
-{"type":"recognize","sample_rate":44100,"channels":1,"bits_per_sample":16,"payload_bytes":176400}
+{"type":"recognize","frames":80000,"rate":16000,"channels":1,"bits":16}
 ```
 
-The JSON line is followed by exactly `payload_bytes` bytes of raw little-endian
-PCM audio. Responses are JSON objects terminated by a newline.
+The JSON line is followed by exactly `frames x 2` bytes of raw 16-bit
+little-endian mono PCM audio at 16 kHz. Responses are JSON objects terminated by
+a newline.
 
 For testability, the protocol and recognition boundary can use a fake lookup
 that returns canned JSON without touching the network. The real production
@@ -91,3 +92,7 @@ the work explicitly targets integration testing on Linux/Pi.
 ## License
 
 This fork remains GPLv3-licensed. See [LICENSE](LICENSE).
+
+The daemon uses the same unofficial Shazam endpoint as upstream Vibra. That
+external dependency may change without notice and may carry terms-of-service
+risk for deployments.

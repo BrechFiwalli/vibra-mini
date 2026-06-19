@@ -49,6 +49,28 @@ TEST(ProtocolTest, RejectsBadJsonRequest) {
   EXPECT_TRUE(response.close_connection);
 }
 
+TEST(ProtocolTest, RejectsMalformedJsonRequest) {
+  const VibraProtocol protocol(MatchedLookup);
+
+  const ProtocolResponse response =
+      protocol.HandleRequest("{\"type\":\"ping\"", "");
+
+  EXPECT_EQ(response.bytes, "{\"ok\":false,\"error\":\"bad_request\"}\n");
+  EXPECT_TRUE(response.close_connection);
+}
+
+TEST(ProtocolTest, RejectsNegativeRecognizeFields) {
+  const VibraProtocol protocol(MatchedLookup);
+
+  const ProtocolResponse response = protocol.HandleRequest(
+      "{\"type\":\"recognize\",\"frames\":-1,"
+      "\"rate\":16000,\"channels\":1,\"bits\":16}",
+      "");
+
+  EXPECT_EQ(response.bytes, "{\"ok\":false,\"error\":\"bad_request\"}\n");
+  EXPECT_TRUE(response.close_connection);
+}
+
 TEST(ProtocolTest, RejectsTooShortRecognizeRequest) {
   const VibraProtocol protocol(MatchedLookup);
 

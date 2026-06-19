@@ -1,6 +1,7 @@
 #include "daemon/json_helpers.h"
 
 #include <cctype>
+#include <limits>
 #include <sstream>
 
 #ifdef VIBRA_HAVE_JSON_C
@@ -16,6 +17,43 @@ std::string BuildJsonStringField(const std::string& name,
 }
 
 #ifndef VIBRA_HAVE_JSON_C
+bool ExtractUintField(const std::string& json, const std::string& field,
+                      std::uint32_t* out) {
+  const std::string quoted_field = "\"" + field + "\"";
+  const std::size_t field_pos = json.find(quoted_field);
+  if (field_pos == std::string::npos) {
+    return false;
+  }
+
+  const std::size_t colon_pos = json.find(':', field_pos + quoted_field.size());
+  if (colon_pos == std::string::npos) {
+    return false;
+  }
+
+  std::size_t value_pos = colon_pos + 1;
+  while (value_pos < json.size() &&
+         std::isspace(static_cast<unsigned char>(json[value_pos]))) {
+    ++value_pos;
+  }
+  if (value_pos >= json.size() ||
+      !std::isdigit(static_cast<unsigned char>(json[value_pos]))) {
+    return false;
+  }
+
+  unsigned long value = 0;
+  while (value_pos < json.size() &&
+         std::isdigit(static_cast<unsigned char>(json[value_pos]))) {
+    value = value * 10 + static_cast<unsigned long>(json[value_pos] - '0');
+    if (value > std::numeric_limits<std::uint32_t>::max()) {
+      return false;
+    }
+    ++value_pos;
+  }
+
+  *out = static_cast<std::uint32_t>(value);
+  return true;
+}
+
 std::string ExtractStringField(const std::string& json,
                                const std::string& field) {
   const std::string quoted_field = "\"" + field + "\"";
@@ -63,7 +101,16 @@ bool LooksLikeJsonObject(const std::string& json) {
          std::isspace(static_cast<unsigned char>(json[pos]))) {
     ++pos;
   }
-  return pos < json.size() && json[pos] == '{';
+  if (pos >= json.size() || json[pos] != '{') {
+    return false;
+  }
+
+  std::size_t end = json.size();
+  while (end > pos &&
+         std::isspace(static_cast<unsigned char>(json[end - 1]))) {
+    --end;
+  }
+  return end > pos && json[end - 1] == '}';
 }
 #endif
 
@@ -111,6 +158,109 @@ std::string BuildNoMatchResponse() { return "{\"ok\":true,\"matched\":false}"; }
 
 std::string BuildErrorResponse(const std::string& error) {
   return "{\"ok\":false," + BuildJsonStringField("error", error) + "}";
+}
+
+ProtocolRequestType ParseProtocolRequestType(const std::string& request) {
+#ifdef VIBRA_HAVE_JSON_C
+  json_object* root = json_tokener_parse(request.c_str());
+  if (root == nullptr || json_object_get_type(root) != json_type_object) {
+    if (root != nullptr) {
+      json_object_put(root);
+    }
+    return ProtocolRequestType::kInvalid;
+  }
+
+  ProtocolRequestType type = ProtocolRequestType::kInvalid;
+  json_object* value = nullptr;
+  if (json_object_object_get_ex(root, "type", &value) &&
+      json_object_get_type(value) == json_type_string) {
+    const std::string type_name = json_object_get_string(value);
+    if (type_name == "ping") {
+      type = ProtocolRequestType::kPing;
+    } else if (type_name == "recognize") {
+      type = ProtocolRequestType::kRecognize;
+    }
+  }
+  json_object_put(root);
+  return type;
+#else
+  if (!LooksLikeJsonObject(request)) {
+    return ProtocolRequestType::kInvalid;
+  }
+  const std::string type = ExtractStringField(request, "type");
+  if (type == "ping") {
+    return ProtocolRequestType::kPing;
+  }
+  if (type == "recognize") {
+    return ProtocolRequestType::kRecognize;
+  }
+  return ProtocolRequestType::kInvalid;
+#endif
+}
+
+bool ParseRecognizeRequestFields(const std::string& request,
+                                 RecognizeRequestFields* fields) {
+  if (fields == nullptr) {
+    return false;
+  }
+
+#ifdef VIBRA_HAVE_JSON_C
+  json_object* root = json_tokener_parse(request.c_str());
+  if (root == nullptr || json_object_get_type(root) != json_type_object) {
+    if (root != nullptr) {
+      json_object_put(root);
+    }
+    return false;
+  }
+
+  bool ok = false;
+  int parsed_value = 0;
+  json_object* value = nullptr;
+  if (json_object_object_get_ex(root, "type", &value) &&
+      json_object_get_type(value) == json_type_string &&
+      std::string(json_object_get_string(value)) == "recognize" &&
+      json_object_object_get_ex(root, "frames", &value) &&
+      json_object_get_type(value) == json_type_int) {
+    parsed_value = json_object_get_int(value);
+    if (parsed_value < 0) {
+      json_object_put(root);
+      return false;
+    }
+    fields->frames = static_cast<std::uint32_t>(parsed_value);
+    ok = json_object_object_get_ex(root, "rate", &value) &&
+         json_object_get_type(value) == json_type_int;
+    if (ok) {
+      parsed_value = json_object_get_int(value);
+      ok = parsed_value >= 0;
+      fields->rate = static_cast<std::uint32_t>(parsed_value);
+    }
+    ok = ok && json_object_object_get_ex(root, "channels", &value) &&
+         json_object_get_type(value) == json_type_int;
+    if (ok) {
+      parsed_value = json_object_get_int(value);
+      ok = parsed_value >= 0;
+      fields->channels = static_cast<std::uint32_t>(parsed_value);
+    }
+    ok = ok && json_object_object_get_ex(root, "bits", &value) &&
+         json_object_get_type(value) == json_type_int;
+    if (ok) {
+      parsed_value = json_object_get_int(value);
+      ok = parsed_value >= 0;
+      fields->bits = static_cast<std::uint32_t>(parsed_value);
+    }
+  }
+
+  json_object_put(root);
+  return ok;
+#else
+  if (ParseProtocolRequestType(request) != ProtocolRequestType::kRecognize) {
+    return false;
+  }
+  return ExtractUintField(request, "frames", &fields->frames) &&
+         ExtractUintField(request, "rate", &fields->rate) &&
+         ExtractUintField(request, "channels", &fields->channels) &&
+         ExtractUintField(request, "bits", &fields->bits);
+#endif
 }
 
 ShazamParseResult ParseShazamResponse(const std::string& response) {
