@@ -1,5 +1,9 @@
 #include "daemon/shazam_client.h"
 
+#ifdef VIBRA_HAVE_CURL
+#include <curl/curl.h>
+#endif
+
 #include <ctime>
 #include <random>
 #include <sstream>
@@ -12,10 +16,73 @@ namespace vibra {
 namespace {
 const char* const kShazamHost =
     "https://amp.shazam.com/discovery/v5/fr/FR/android/-/tag/";
+
+#ifdef VIBRA_HAVE_CURL
+std::size_t WriteCallback(void* contents, size_t size, size_t nmemb,
+                          void* userp) {
+  auto* buffer = reinterpret_cast<std::string*>(userp);
+  const std::size_t real_size = size * nmemb;
+  buffer->append(reinterpret_cast<char*>(contents), real_size);
+  return real_size;
+}
+#endif
 }  // namespace
 
 ShazamRequest ShazamClient::BuildRequest(const Fingerprint& fingerprint) const {
   return {BuildShazamUrl(), BuildRequestBody(fingerprint), PickUserAgent()};
+}
+
+std::string ShazamClient::PerformRequest(const ShazamRequest& request) const {
+#ifdef VIBRA_HAVE_CURL
+  CURL* curl = curl_easy_init();
+  if (curl == nullptr) {
+    throw ShazamLookupError("network_error");
+  }
+
+  std::string response;
+  struct curl_slist* headers = nullptr;
+  headers = curl_slist_append(headers, "Accept-Encoding: gzip, deflate, br");
+  headers = curl_slist_append(headers, "Accept: */*");
+  headers = curl_slist_append(headers, "Connection: keep-alive");
+  headers = curl_slist_append(headers, "Content-Type: application/json");
+  headers = curl_slist_append(headers, "Content-Language: en_US");
+
+  curl_easy_setopt(curl, CURLOPT_URL, request.url.c_str());
+  curl_easy_setopt(curl, CURLOPT_POST, 1L);
+  curl_easy_setopt(curl, CURLOPT_USERAGENT, request.user_agent.c_str());
+  curl_easy_setopt(curl, CURLOPT_POSTFIELDS, request.body.c_str());
+  curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
+  curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, WriteCallback);
+  curl_easy_setopt(curl, CURLOPT_WRITEDATA, &response);
+  curl_easy_setopt(curl, CURLOPT_ACCEPT_ENCODING, "gzip, deflate, br");
+  curl_easy_setopt(curl, CURLOPT_HTTP_VERSION, CURL_HTTP_VERSION_1_1);
+  curl_easy_setopt(curl, CURLOPT_TIMEOUT, 8L);
+
+  const CURLcode result = curl_easy_perform(curl);
+
+  long http_code = 0;
+  curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &http_code);
+
+  curl_slist_free_all(headers);
+  curl_easy_cleanup(curl);
+
+  if (result == CURLE_OPERATION_TIMEDOUT) {
+    throw ShazamLookupError("network_timeout");
+  }
+  if (result != CURLE_OK) {
+    throw ShazamLookupError("network_error");
+  }
+  if (http_code == 429) {
+    throw ShazamLookupError("rate_limited");
+  }
+  if (http_code != 200) {
+    throw ShazamLookupError("http_error");
+  }
+  return response;
+#else
+  (void)request;
+  throw ShazamLookupError("network_error");
+#endif
 }
 
 std::string ShazamClient::BuildShazamUrl() {

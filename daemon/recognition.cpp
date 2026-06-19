@@ -50,6 +50,8 @@ RecognitionResult recognize_low_quality_pcm(const std::int16_t* samples,
   std::string response;
   try {
     response = lookup(request);
+  } catch (const ShazamLookupError& error) {
+    return ErrorResult(error.error());
   } catch (const std::exception&) {
     return ErrorResult("network_error");
   }

@@ -39,6 +39,12 @@ endif()
 include(CTest)
 include(CheckIncludeFileCXX)
 
+if(UNIX)
+    find_package(CURL REQUIRED)
+else()
+    find_package(CURL QUIET)
+endif()
+
 check_include_file_cxx("json-c/json.h" VIBRA_HAVE_JSON_C_HEADER)
 if(VIBRA_HAVE_JSON_C_HEADER)
     find_library(JSON_C_LIBRARY NAMES json-c)

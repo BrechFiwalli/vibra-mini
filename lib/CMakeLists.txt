@@ -27,6 +27,11 @@ if(NOT MSVC)
     target_link_libraries(vibra_core PRIVATE m)
 endif()
 
+if(CURL_FOUND)
+    target_compile_definitions(vibra_core PUBLIC VIBRA_HAVE_CURL)
+    target_link_libraries(vibra_core PRIVATE CURL::libcurl)
+endif()
+
 if(VIBRA_HAVE_JSON_C_HEADER AND JSON_C_LIBRARY)
     target_compile_definitions(vibra_core PUBLIC VIBRA_HAVE_JSON_C)
     target_link_libraries(vibra_core PRIVATE ${JSON_C_LIBRARY})

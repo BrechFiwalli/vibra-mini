@@ -27,6 +27,10 @@ std::string MalformedLookup(const ShazamRequest&) { return "not-json"; }
 std::string ThrowingLookup(const ShazamRequest&) {
   throw std::runtime_error("network failed");
 }
+
+std::string TimeoutLookup(const ShazamRequest&) {
+  throw vibra::ShazamLookupError("network_timeout");
+}
 }  // namespace
 
 TEST(RecognitionTest, ReturnsMatchedTrack) {
@@ -70,6 +74,16 @@ TEST(RecognitionTest, MapsLookupExceptionToNetworkError) {
 
   EXPECT_TRUE(!result.ok);
   EXPECT_EQ(result.error, "network_error");
+}
+
+TEST(RecognitionTest, PreservesTypedLookupError) {
+  const std::vector<std::int16_t> samples(128, 0);
+
+  const RecognitionResult result =
+      recognize_low_quality_pcm(samples.data(), samples.size(), TimeoutLookup);
+
+  EXPECT_TRUE(!result.ok);
+  EXPECT_EQ(result.error, "network_timeout");
 }
 
 TEST(RecognitionTest, MapsFingerprintException) {

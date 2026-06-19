@@ -2,6 +2,7 @@
 #define DAEMON_SHAZAM_CLIENT_H_
 
 #include <string>
+#include <stdexcept>
 
 #include "fingerprint.h"
 
@@ -13,9 +14,21 @@ struct ShazamRequest {
   std::string user_agent;
 };
 
+class ShazamLookupError : public std::runtime_error {
+ public:
+  explicit ShazamLookupError(const std::string& error)
+      : std::runtime_error(error), error_(error) {}
+
+  const std::string& error() const { return error_; }
+
+ private:
+  std::string error_;
+};
+
 class ShazamClient {
  public:
   ShazamRequest BuildRequest(const Fingerprint& fingerprint) const;
+  std::string PerformRequest(const ShazamRequest& request) const;
 
  private:
   static std::string BuildShazamUrl();
