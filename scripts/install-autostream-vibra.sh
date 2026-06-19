@@ -91,4 +91,4 @@ if [ "$RESTART_SERVICE" -eq 1 ]; then
   systemctl restart autostream_vibra.service
 fi
 
-echo "Installed autostream-vibra to $INSTALL_PREFIX"
+echo "Installed vibra-mini to $INSTALL_PREFIX"

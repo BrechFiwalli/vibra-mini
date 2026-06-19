@@ -7,7 +7,7 @@
 #include "daemon/socket_server.h"
 
 namespace {
-const char* const kDefaultSocketPath = "/tmp/autostream-vibra.sock";
+const char* const kDefaultSocketPath = "/tmp/vibra-mini.sock";
 const char* const kDefaultLogLevel = "info";
 
 struct Options {
@@ -58,7 +58,7 @@ int main(int argc, char** argv) {
       });
 
   VIBRA_LOG(vibra::LogLevel::kInfo,
-            "autostream-vibra " << VIBRA_VERSION << " starting");
+            "vibra-mini " << VIBRA_VERSION << " starting");
   VIBRA_LOG(vibra::LogLevel::kDebug,
             "configured socket_path=" << options.socket_path
                                       << " log_level="

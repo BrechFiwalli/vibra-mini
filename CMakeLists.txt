@@ -59,10 +59,10 @@ if(BUILD_TESTING)
 endif()
 
 if(UNIX)
-    add_executable(autostream-vibra
+    add_executable(vibra-mini
         daemon/main.cpp
         daemon/socket_server.cpp
     )
-    target_link_libraries(autostream-vibra PRIVATE vibra_core)
-    install(TARGETS autostream-vibra RUNTIME DESTINATION bin)
+    target_link_libraries(vibra-mini PRIVATE vibra_core)
+    install(TARGETS vibra-mini RUNTIME DESTINATION bin)
 endif()

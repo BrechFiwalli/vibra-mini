@@ -98,9 +98,9 @@ if [ "$RUN_SERVICE_VERIFY" -eq 1 ]; then
 fi
 
 if [ "$RUN_DAEMON_SMOKE" -eq 1 ]; then
-  DAEMON="$BUILD_DIR/autostream-vibra"
-  SOCKET_PATH="$(mktemp -u /tmp/autostream-vibra-test.XXXXXX.sock)"
-  LOG_PATH="$(mktemp /tmp/autostream-vibra-test.XXXXXX.log)"
+  DAEMON="$BUILD_DIR/vibra-mini"
+  SOCKET_PATH="$(mktemp -u /tmp/vibra-mini-test.XXXXXX.sock)"
+  LOG_PATH="$(mktemp /tmp/vibra-mini-test.XXXXXX.log)"
   DAEMON_PID=""
 
   cleanup() {

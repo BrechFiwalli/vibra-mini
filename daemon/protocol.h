@@ -17,6 +17,10 @@ constexpr std::uint32_t kMaxRecognizeFrames = kProtocolSampleRate * 20;
 struct ProtocolResponse {
   std::string bytes;
   bool close_connection = false;
+
+  ProtocolResponse() = default;
+  ProtocolResponse(std::string b, bool c)
+      : bytes(std::move(b)), close_connection(c) {}
 };
 
 class VibraProtocol {
