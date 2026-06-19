@@ -76,10 +76,7 @@ TEST(ShazamClientTest, BuildsUrlWithTwoUuid4Segments) {
 
   const std::vector<std::string> segments = UrlPathSegments(request.url);
 
-  EXPECT_GT(segments.size(), 1u);
-  if (segments.size() < 2u) {
-    return;
-  }
+  ASSERT_GT(segments.size(), 1u);
   EXPECT_TRUE(IsUuid4Segment(segments[segments.size() - 2]));
   EXPECT_TRUE(IsUuid4Segment(segments[segments.size() - 1].substr(0, 36)));
 }

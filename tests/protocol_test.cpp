@@ -97,7 +97,7 @@ TEST(ProtocolTest, RejectsWrongRecognizeAudioFields) {
     const ProtocolResponse response = protocol.HandleRequest(
         MakeRecognizeRequestWithFields(80000, test_case.rate,
                                        test_case.channels, test_case.bits),
-        MakePcmPayload(80000));
+        "");
 
     EXPECT_EQ(response.bytes, "{\"ok\":false,\"error\":\"bad_request\"}\n");
     EXPECT_TRUE(response.close_connection);

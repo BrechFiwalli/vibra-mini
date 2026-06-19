@@ -136,8 +136,8 @@ ProtocolResponse VibraProtocol::HandleRecognize(
       recognize_low_quality_pcm(samples, fields.frames, lookup_);
   if (result.ok && result.matched) {
     VIBRA_LOG(LogLevel::kInfo,
-              "recognized: \"" << result.title << "\" by \""
-                               << result.artist << "\"");
+              "recognized: \"" << JsonEscape(result.title) << "\" by \""
+                               << JsonEscape(result.artist) << "\"");
   } else if (result.ok) {
     VIBRA_LOG(LogLevel::kDebug, "recognize: no match");
   } else {

@@ -115,7 +115,7 @@ std::string ShazamClient::PerformRequest(const ShazamRequest& request) const {
   if (http_code != 200) {
     VIBRA_LOG(LogLevel::kWarn,
               "Shazam HTTP request returned http_status=" << http_code);
-    throw ShazamLookupError("http_error");
+    throw ShazamLookupError("http_error_" + std::to_string(http_code));
   }
   VIBRA_LOG(LogLevel::kDebug, "Shazam HTTP request succeeded");
   VIBRA_LOG(LogLevel::kSpam,
