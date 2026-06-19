@@ -76,6 +76,25 @@ Configure, build, and run the network-free unit tests:
 On Windows, the POSIX socket daemon executable is not built; the reusable core
 library and protocol tests are built and exercised.
 
+### WSL / Linux Verification
+
+From WSL or a Linux shell, install dependencies once:
+
+```bash
+sudo apt-get update
+sudo apt-get install -y build-essential cmake libcurl4-openssl-dev libjson-c-dev pkg-config python3
+```
+
+Then run:
+
+```bash
+scripts/test-linux.sh
+```
+
+The script configures and builds the project, runs CTest, syntax-checks the shell
+scripts, verifies the systemd unit when `systemd-analyze` is available, and starts
+`autostream-vibra` for a no-network Unix socket `ping` smoke test.
+
 ## Development Rules
 
 Work is organized into small packages that map cleanly to local git commits.
