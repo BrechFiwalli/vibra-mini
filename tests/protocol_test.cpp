@@ -5,9 +5,11 @@
 #include <vector>
 
 #include "daemon/protocol.h"
+#include "daemon/shazam_client.h"
 
 using vibra::Fingerprint;
 using vibra::ProtocolResponse;
+using vibra::ShazamLookupError;
 using vibra::VibraProtocol;
 
 namespace {
@@ -17,6 +19,22 @@ std::string MatchedLookup(const Fingerprint&) {
 }
 
 std::string NoMatchLookup(const Fingerprint&) { return R"({"matches":[]})"; }
+
+std::string RateLimitedLookup(const Fingerprint&) {
+  throw vibra::ShazamLookupError("rate_limited", 429);
+}
+
+std::string ForbiddenLookup(const Fingerprint&) {
+  throw vibra::ShazamLookupError("http_error", 403);
+}
+
+std::string NotAcceptableLookup(const Fingerprint&) {
+  throw vibra::ShazamLookupError("http_error", 406);
+}
+
+std::string NetworkErrorLookup(const Fingerprint&) {
+  throw vibra::ShazamLookupError("network_error");
+}
 
 std::string MakeRecognizeRequest(std::uint32_t frames) {
   return "{\"type\":\"recognize\",\"frames\":" + std::to_string(frames) +
@@ -193,5 +211,49 @@ TEST(ProtocolTest, HandlesNoMatchRecognizeRequestWithFakeLookup) {
       MakeRecognizeRequest(80000), MakePcmPayload(80000));
 
   EXPECT_EQ(response.bytes, "{\"ok\":true,\"matched\":false}\n");
+  EXPECT_TRUE(!response.close_connection);
+}
+
+TEST(ProtocolTest, ReturnsRateLimitedWithHttpStatus429) {
+  const VibraProtocol protocol(RateLimitedLookup);
+
+  const ProtocolResponse response = protocol.HandleRequest(
+      MakeRecognizeRequest(80000), MakePcmPayload(80000));
+
+  EXPECT_EQ(response.bytes,
+            "{\"ok\":false,\"error\":\"rate_limited\",\"http_status\":429}\n");
+  EXPECT_TRUE(!response.close_connection);
+}
+
+TEST(ProtocolTest, ReturnsHttpErrorWithHttpStatus403) {
+  const VibraProtocol protocol(ForbiddenLookup);
+
+  const ProtocolResponse response = protocol.HandleRequest(
+      MakeRecognizeRequest(80000), MakePcmPayload(80000));
+
+  EXPECT_EQ(response.bytes,
+            "{\"ok\":false,\"error\":\"http_error\",\"http_status\":403}\n");
+  EXPECT_TRUE(!response.close_connection);
+}
+
+TEST(ProtocolTest, ReturnsHttpErrorWithHttpStatus406) {
+  const VibraProtocol protocol(NotAcceptableLookup);
+
+  const ProtocolResponse response = protocol.HandleRequest(
+      MakeRecognizeRequest(80000), MakePcmPayload(80000));
+
+  EXPECT_EQ(response.bytes,
+            "{\"ok\":false,\"error\":\"http_error\",\"http_status\":406}\n");
+  EXPECT_TRUE(!response.close_connection);
+}
+
+TEST(ProtocolTest, ReturnsNetworkErrorWithoutHttpStatus) {
+  const VibraProtocol protocol(NetworkErrorLookup);
+
+  const ProtocolResponse response = protocol.HandleRequest(
+      MakeRecognizeRequest(80000), MakePcmPayload(80000));
+
+  EXPECT_EQ(response.bytes,
+            "{\"ok\":false,\"error\":\"network_error\"}\n");
   EXPECT_TRUE(!response.close_connection);
 }

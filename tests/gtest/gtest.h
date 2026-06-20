@@ -92,12 +92,15 @@ void ExpectLt(const Left& left, const Right& right, const char* file, int line,
 
 template <typename Left, typename Right>
 void ExpectGt(const Left& left, const Right& right, const char* file, int line,
-              const char* left_expr, const char* right_expr) {
+              const char* left_expr, const char* right_expr, bool fatal = false) {
   if (!(left > right)) {
     std::ostringstream message;
     message << "Expected " << left_expr << " > " << right_expr << " ("
             << Describe(left) << " vs " << Describe(right) << ")";
     AddFailure(file, line, message.str());
+    if (fatal) {
+      throw AssertionFailure(message.str());
+    }
   }
 }
 
@@ -180,6 +183,9 @@ inline void ExpectStreq(const char* expected, const char* actual,
 
 #define EXPECT_GT(left, right)                                                \
   ::testing::ExpectGt((left), (right), __FILE__, __LINE__, #left, #right)
+
+#define ASSERT_GT(left, right)                                                \
+  ::testing::ExpectGt((left), (right), __FILE__, __LINE__, #left, #right, true)
 
 #define EXPECT_DOUBLE_EQ(expected, actual)                                    \
   ::testing::ExpectDoubleEq((expected), (actual), __FILE__, __LINE__,         \

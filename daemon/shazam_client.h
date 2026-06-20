@@ -17,13 +17,15 @@ struct ShazamRequest {
 
 class ShazamLookupError : public std::runtime_error {
  public:
-  explicit ShazamLookupError(const std::string& error)
-      : std::runtime_error(error), error_(error) {}
+  explicit ShazamLookupError(const std::string& error, int http_status = 0)
+      : std::runtime_error(error), error_(error), http_status_(http_status) {}
 
   const std::string& error() const { return error_; }
+  int http_status() const { return http_status_; }
 
  private:
   std::string error_;
+  int http_status_;
 };
 
 class ShazamClient {

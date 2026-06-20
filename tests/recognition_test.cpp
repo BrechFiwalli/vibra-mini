@@ -30,6 +30,18 @@ std::string ThrowingLookup(const Fingerprint&) {
 std::string TimeoutLookup(const Fingerprint&) {
   throw vibra::ShazamLookupError("network_timeout");
 }
+
+std::string RateLimitedLookup(const Fingerprint&) {
+  throw vibra::ShazamLookupError("rate_limited", 429);
+}
+
+std::string ForbiddenLookup(const Fingerprint&) {
+  throw vibra::ShazamLookupError("http_error", 403);
+}
+
+std::string NotAcceptableLookup(const Fingerprint&) {
+  throw vibra::ShazamLookupError("http_error", 406);
+}
 }  // namespace
 
 TEST(RecognitionTest, ReturnsMatchedTrack) {
@@ -91,4 +103,53 @@ TEST(RecognitionTest, MapsFingerprintException) {
 
   EXPECT_TRUE(!result.ok);
   EXPECT_EQ(result.error, "fingerprint_failed");
+  EXPECT_EQ(result.http_status, 0);
+}
+
+TEST(RecognitionTest, PreservesHttpStatusForRateLimit) {
+  const std::vector<std::int16_t> samples(128, 0);
+
+  const RecognitionResult result =
+      recognize_low_quality_pcm(samples.data(), samples.size(),
+                                RateLimitedLookup);
+
+  EXPECT_TRUE(!result.ok);
+  EXPECT_EQ(result.error, "rate_limited");
+  EXPECT_EQ(result.http_status, 429);
+}
+
+TEST(RecognitionTest, PreservesHttpStatusForForbidden) {
+  const std::vector<std::int16_t> samples(128, 0);
+
+  const RecognitionResult result =
+      recognize_low_quality_pcm(samples.data(), samples.size(),
+                                ForbiddenLookup);
+
+  EXPECT_TRUE(!result.ok);
+  EXPECT_EQ(result.error, "http_error");
+  EXPECT_EQ(result.http_status, 403);
+}
+
+TEST(RecognitionTest, PreservesHttpStatusForNotAcceptable) {
+  const std::vector<std::int16_t> samples(128, 0);
+
+  const RecognitionResult result =
+      recognize_low_quality_pcm(samples.data(), samples.size(),
+                                NotAcceptableLookup);
+
+  EXPECT_TRUE(!result.ok);
+  EXPECT_EQ(result.error, "http_error");
+  EXPECT_EQ(result.http_status, 406);
+}
+
+TEST(RecognitionTest, HasNoHttpStatusForNonHttpErrors) {
+  const std::vector<std::int16_t> samples(128, 0);
+
+  const RecognitionResult network_result =
+      recognize_low_quality_pcm(samples.data(), samples.size(), ThrowingLookup);
+  const RecognitionResult timeout_result =
+      recognize_low_quality_pcm(samples.data(), samples.size(), TimeoutLookup);
+
+  EXPECT_EQ(network_result.http_status, 0);
+  EXPECT_EQ(timeout_result.http_status, 0);
 }

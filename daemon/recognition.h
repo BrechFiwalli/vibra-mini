@@ -18,6 +18,7 @@ struct RecognitionResult {
   std::string artist;
   std::string artwork_url;
   std::string error;
+  int http_status = 0;
 };
 
 using ShazamLookup = std::function<std::string(const Fingerprint&)>;

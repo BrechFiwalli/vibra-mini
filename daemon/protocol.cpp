@@ -22,7 +22,7 @@ ProtocolResponse BadRequest(bool close_connection = true) {
 
 std::string RecognitionResponseJson(const RecognitionResult& result) {
   if (!result.ok) {
-    return BuildErrorResponse(result.error);
+    return BuildErrorResponse(result.error, result.http_status);
   }
   if (!result.matched) {
     return BuildNoMatchResponse();

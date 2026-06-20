@@ -39,7 +39,7 @@ struct ShazamParseResult {
 std::string JsonEscape(const std::string& value);
 std::string BuildMatchedResponse(const ShazamTrack& track);
 std::string BuildNoMatchResponse();
-std::string BuildErrorResponse(const std::string& error);
+std::string BuildErrorResponse(const std::string& error, int http_status = 0);
 ProtocolRequestType ParseProtocolRequestType(const std::string& request);
 bool ParseRecognizeRequestFields(const std::string& request,
                                  RecognizeRequestFields* fields);

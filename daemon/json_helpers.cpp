@@ -255,8 +255,13 @@ std::string BuildMatchedResponse(const ShazamTrack& track) {
 
 std::string BuildNoMatchResponse() { return "{\"ok\":true,\"matched\":false}"; }
 
-std::string BuildErrorResponse(const std::string& error) {
-  return "{\"ok\":false," + BuildJsonStringField("error", error) + "}";
+std::string BuildErrorResponse(const std::string& error, int http_status) {
+  std::string json = "{\"ok\":false," + BuildJsonStringField("error", error);
+  if (http_status != 0) {
+    json += ",\"http_status\":" + std::to_string(http_status);
+  }
+  json += "}";
+  return json;
 }
 
 ProtocolRequestType ParseProtocolRequestType(const std::string& request) {

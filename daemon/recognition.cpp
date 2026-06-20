@@ -8,10 +8,11 @@
 namespace vibra {
 namespace {
 
-RecognitionResult ErrorResult(const std::string& error) {
+RecognitionResult ErrorResult(const std::string& error, int http_status = 0) {
   RecognitionResult result;
   result.ok = false;
   result.error = error;
+  result.http_status = http_status;
   return result;
 }
 
@@ -58,7 +59,7 @@ RecognitionResult recognize_low_quality_pcm(const std::int16_t* samples,
   } catch (const ShazamLookupError& error) {
     VIBRA_LOG(LogLevel::kDebug,
               "lookup returned typed error=" << error.error());
-    return ErrorResult(error.error());
+    return ErrorResult(error.error(), error.http_status());
   } catch (const std::exception&) {
     VIBRA_LOG(LogLevel::kDebug, "lookup failed with network_error");
     return ErrorResult("network_error");

@@ -28,6 +28,22 @@ TEST(JsonHelpersTest, BuildsProtocolResponses) {
             "\"artwork_url\":\"https://example/cover.jpg\"}");
 }
 
+TEST(JsonHelpersTest, BuildsErrorResponseWithHttpStatus) {
+  EXPECT_EQ(BuildErrorResponse("rate_limited", 429),
+            "{\"ok\":false,\"error\":\"rate_limited\",\"http_status\":429}");
+  EXPECT_EQ(BuildErrorResponse("http_error", 403),
+            "{\"ok\":false,\"error\":\"http_error\",\"http_status\":403}");
+  EXPECT_EQ(BuildErrorResponse("http_error", 406),
+            "{\"ok\":false,\"error\":\"http_error\",\"http_status\":406}");
+}
+
+TEST(JsonHelpersTest, BuildsErrorResponseWithoutHttpStatusWhenZero) {
+  EXPECT_EQ(BuildErrorResponse("network_error", 0),
+            "{\"ok\":false,\"error\":\"network_error\"}");
+  EXPECT_EQ(BuildErrorResponse("fingerprint_failed"),
+            "{\"ok\":false,\"error\":\"fingerprint_failed\"}");
+}
+
 TEST(JsonHelpersTest, ParsesMatchedShazamResponse) {
   const std::string response =
       R"({"track":{"title":"Song","subtitle":"Artist","images":{"coverart":"https://example/cover.jpg"}}})";
