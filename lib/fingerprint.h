@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <string>
 
-#include "audio/downsampler.h"
+#include "audio/low_quality_track.h"
 
 namespace vibra {
 

@@ -8,8 +8,6 @@ set(VIBRA_CORE_SOURCES
     algorithm/signature.cpp
     algorithm/frequency.cpp
     algorithm/signature_generator.cpp
-    audio/wav.cpp
-    audio/downsampler.cpp
     ${CMAKE_SOURCE_DIR}/third-party/kissfft/kiss_fft.c
     ${CMAKE_SOURCE_DIR}/third-party/kissfft/kiss_fftr.c
 )

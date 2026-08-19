@@ -9,9 +9,6 @@ add_executable(vibra_unit_tests
     algorithm/frequency_test.cpp
     algorithm/signature_generator_test.cpp
     algorithm/signature_test.cpp
-    audio/byte_control_test.cpp
-    audio/downsampler_test.cpp
-    audio/wav_test.cpp
     utils/base64_test.cpp
     utils/crc32_test.cpp
     utils/fft_test.cpp

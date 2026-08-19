@@ -5,7 +5,7 @@
 #include <cstdint>
 
 #include "algorithm/signature.h"
-#include "audio/downsampler.h"
+#include "audio/low_quality_track.h"
 #include "utils/fft.h"
 #include "utils/ring_buffer.h"
 
