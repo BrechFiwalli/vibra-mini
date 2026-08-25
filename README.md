@@ -25,7 +25,7 @@ a newline.
 Logs are written to stderr as:
 
 ```text
-19-Jun-26 14:03:05: [INFO] vibra-mini 1.0.0 starting
+19-Jun-26 14:03:05: [INFO] vibra-mini 1.0.1 starting
 ```
 
 Supported log levels are `error`, `warn`, `info`, `debug`, and `spam`. Keep

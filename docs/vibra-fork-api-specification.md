@@ -225,6 +225,21 @@ audio. The Python provider maps this to `matched=False`.
 | `rate_limited` | Shazam returned HTTP 429 |
 | `internal_error` | Unclassified internal failure |
 
+**Error response with upstream HTTP status:**
+
+```json
+{"ok":false,"error":"http_error","http_status":403}
+```
+
+For the `http_error` and `rate_limited` error values, the response also includes an
+`http_status` field: an integer containing the HTTP status code that Shazam's servers
+returned (for example `403`, `406`, or `429`). The field is omitted entirely for error
+values that do not originate from an upstream HTTP response (`too_short`, `bad_request`,
+`fingerprint_failed`, `network_timeout`, `network_error`, `parse_error`,
+`internal_error`). This replaced an earlier convention where the status code was
+embedded directly in the `error` string as `http_error_<code>`; `error` is now always
+the plain string `http_error`, with the code available separately in `http_status`.
+
 ### 4.2 `ping`
 
 Health check. Used by `VibraClient` immediately after connecting to confirm the
@@ -239,7 +254,7 @@ daemon is alive and responsive before the first recognition attempt.
 **Response:**
 
 ```json
-{"ok":true,"type":"pong","version":"1.0.0"}
+{"ok":true,"type":"pong","version":"1.0.1"}
 ```
 
 The `version` field is the semantic version string of the `lo-tech-systems/vibra-mini`
