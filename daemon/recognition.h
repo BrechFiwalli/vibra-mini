@@ -17,6 +17,9 @@ struct RecognitionResult {
   std::string title;
   std::string artist;
   std::string artwork_url;
+  std::string track_id;
+  std::string album;
+  double offset_s = -1.0;
   std::string error;
   int http_status = 0;
 };

@@ -17,7 +17,10 @@ TEST(JsonHelpersTest, EscapesJsonStringContent) {
 }
 
 TEST(JsonHelpersTest, BuildsProtocolResponses) {
-  const ShazamTrack track = {"Song", "Artist", "https://example/cover.jpg"};
+  ShazamTrack track;
+  track.title = "Song";
+  track.artist = "Artist";
+  track.artwork_url = "https://example/cover.jpg";
 
   EXPECT_EQ(BuildNoMatchResponse(), "{\"ok\":true,\"matched\":false}");
   EXPECT_EQ(BuildErrorResponse("network_timeout"),
@@ -106,4 +109,30 @@ TEST(JsonHelpersTest, DistinguishesNoMatchAndParseError) {
             ShazamParseStatus::kNoMatch);
   EXPECT_EQ(ParseShazamResponse("not-json").status,
             ShazamParseStatus::kParseError);
+}
+
+TEST(JsonHelpersTest, ParsesMatchOffsetTrackIdAndAlbum) {
+  const std::string response =
+      R"({"matches":[{"id":"687198309","offset":117.31190625,"timeskew":0.00013172626}],)"
+      R"("track":{"key":"687198309","title":"Song","subtitle":"Artist",)"
+      R"("sections":[{"type":"SONG","metadata":[{"title":"Album","text":"The Album"}]}]}})";
+  const auto result = ParseShazamResponse(response);
+  EXPECT_EQ(result.status, ShazamParseStatus::kMatched);
+  EXPECT_EQ(result.track.track_id, "687198309");
+  EXPECT_EQ(result.track.album, "The Album");
+  EXPECT_NEAR(result.track.offset_s, 117.31190625, 1e-9);
+  const std::string built = BuildMatchedResponse(result.track);
+  EXPECT_TRUE(built.find("\"track_id\":\"687198309\"") != std::string::npos);
+  EXPECT_TRUE(built.find("\"album\":\"The Album\"") != std::string::npos);
+  EXPECT_TRUE(built.find("\"offset_s\":117.311906") != std::string::npos);
+  // Shazam's timeskew is not forwarded: no consumer uses it.
+  EXPECT_EQ(built.find("timeskew"), std::string::npos);
+}
+
+TEST(JsonHelpersTest, AbsentOffsetStaysAbsent) {
+  const auto result =
+      ParseShazamResponse(R"({"track":{"title":"Song","subtitle":"Artist"}})");
+  EXPECT_EQ(result.track.offset_s, -1.0);
+  EXPECT_EQ(BuildMatchedResponse(result.track).find("offset_s"),
+            std::string::npos);
 }

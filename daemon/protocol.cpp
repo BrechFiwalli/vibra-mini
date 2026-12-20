@@ -27,7 +27,14 @@ std::string RecognitionResponseJson(const RecognitionResult& result) {
   if (!result.matched) {
     return BuildNoMatchResponse();
   }
-  return BuildMatchedResponse({result.title, result.artist, result.artwork_url});
+  ShazamTrack track;
+  track.title = result.title;
+  track.artist = result.artist;
+  track.artwork_url = result.artwork_url;
+  track.track_id = result.track_id;
+  track.album = result.album;
+  track.offset_s = result.offset_s;
+  return BuildMatchedResponse(track);
 }
 
 }  // namespace

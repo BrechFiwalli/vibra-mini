@@ -23,6 +23,10 @@ struct ShazamTrack {
   std::string title;
   std::string artist;
   std::string artwork_url;
+  // Match position and catalog identity, when Shazam provides them.
+  std::string track_id;    // track.key
+  std::string album;       // sections[] metadata "Album", when present
+  double offset_s = -1.0;  // matches[0].offset; -1 = absent
 };
 
 enum class ShazamParseStatus {

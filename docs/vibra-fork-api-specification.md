@@ -196,6 +196,9 @@ reconnect-and-retry-once behavior.
 | `title` | string | Track title as returned by Shazam |
 | `artist` | string | Artist name (`subtitle` in raw Shazam JSON) |
 | `artwork_url` | string | Shazam/Apple Music cover art URL, or empty string if absent |
+| `track_id` | string | Shazam catalog track key; omitted when absent |
+| `album` | string | Album name from the track metadata; omitted when absent |
+| `offset_s` | number | Seconds into the track where the match falls; omitted when absent |
 
 **Success response â€” no match:**
 

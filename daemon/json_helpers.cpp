@@ -1,6 +1,7 @@
 #include "daemon/json_helpers.h"
 
 #include <cctype>
+#include <cstdio>
 #include <limits>
 #include <sstream>
 
@@ -249,6 +250,19 @@ std::string BuildMatchedResponse(const ShazamTrack& track) {
   json += BuildJsonStringField("artist", track.artist);
   json += ",";
   json += BuildJsonStringField("artwork_url", track.artwork_url);
+  if (!track.track_id.empty()) {
+    json += ",";
+    json += BuildJsonStringField("track_id", track.track_id);
+  }
+  if (!track.album.empty()) {
+    json += ",";
+    json += BuildJsonStringField("album", track.album);
+  }
+  if (track.offset_s >= 0.0) {
+    char buf[64];
+    std::snprintf(buf, sizeof(buf), ",\"offset_s\":%.6f", track.offset_s);
+    json += buf;
+  }
   json += "}";
   return json;
 }
@@ -416,6 +430,55 @@ ShazamParseResult ParseShazamResponse(const std::string& response) {
       json_object_object_get_ex(images, "coverart", &value) &&
       json_object_get_type(value) == json_type_string) {
     normalized.artwork_url = json_object_get_string(value);
+  }
+
+  if (json_object_object_get_ex(track, "key", &value) &&
+      json_object_get_type(value) == json_type_string) {
+    normalized.track_id = json_object_get_string(value);
+  }
+  // Album lives in track.sections[] metadata entries {title:"Album",text:...}
+  json_object* sections = nullptr;
+  if (json_object_object_get_ex(track, "sections", &sections) &&
+      json_object_get_type(sections) == json_type_array) {
+    for (size_t i = 0; i < json_object_array_length(sections) &&
+                        normalized.album.empty();
+         ++i) {
+      json_object* section = json_object_array_get_idx(sections, i);
+      json_object* metadata = nullptr;
+      if (section == nullptr ||
+          !json_object_object_get_ex(section, "metadata", &metadata) ||
+          json_object_get_type(metadata) != json_type_array) {
+        continue;
+      }
+      for (size_t j = 0; j < json_object_array_length(metadata); ++j) {
+        json_object* entry = json_object_array_get_idx(metadata, j);
+        json_object* entry_title = nullptr;
+        json_object* entry_text = nullptr;
+        if (entry != nullptr &&
+            json_object_object_get_ex(entry, "title", &entry_title) &&
+            json_object_get_type(entry_title) == json_type_string &&
+            std::string(json_object_get_string(entry_title)) == "Album" &&
+            json_object_object_get_ex(entry, "text", &entry_text) &&
+            json_object_get_type(entry_text) == json_type_string) {
+          normalized.album = json_object_get_string(entry_text);
+          break;
+        }
+      }
+    }
+  }
+  // Match position: matches[0].offset (seconds into the track).
+  // matches[0].timeskew is not forwarded: no consumer uses it.
+  json_object* matches = nullptr;
+  if (json_object_object_get_ex(root, "matches", &matches) &&
+      json_object_get_type(matches) == json_type_array &&
+      json_object_array_length(matches) > 0) {
+    json_object* match = json_object_array_get_idx(matches, 0);
+    if (match != nullptr &&
+        json_object_object_get_ex(match, "offset", &value) &&
+        (json_object_get_type(value) == json_type_double ||
+         json_object_get_type(value) == json_type_int)) {
+      normalized.offset_s = json_object_get_double(value);
+    }
   }
 
   json_object_put(root);
